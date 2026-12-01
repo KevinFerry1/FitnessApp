@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See Form, a mobile-first tracker for workouts, nutrition, bodyweight, and weekly muscle volume. Download the source and run your own copy.">
+  <meta name="theme-color" content="#101d16">
+  <meta property="og:title" content="Form · Workout & Nutrition Tracker">
+  <meta property="og:description" content="Track your lifts, meals, and morning weight in one place. See the app and run your own copy.">
+  <title>Form · Workout &amp; Nutrition Tracker</title>
+  <link rel="icon" href="images/form-icon.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./" aria-label="Form home"><img src="images/form-icon.png" width="33" height="33" alt="">FORM</a>
+      <nav aria-label="Main navigation">
+        <a href="#screens">Screenshots</a>
+        <a href="#features">Features</a>
+        <a class="nav-setup" href="#setup">Get Form</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="kicker">WORKOUT &amp; NUTRITION TRACKER</p>
+          <h1 id="hero-title">Make every<br><span>set count.</span></h1>
+          <p class="hero-description">Track your lifts, meals, and morning weight. See how your training adds up on a weekly muscle map.</p>
+          <div class="actions">
+            <a class="button button-lime" href="#screens">Explore the app</a>
+            <a class="button button-outline" href="#setup">Run your own copy</a>
+          </div>
+          <p class="hero-note">Mobile-first web app · Self-hosted · Offline logging</p>
+        </div>
+        <figure class="hero-visual">
+          <div class="phone-stage">
+            <div class="phone-frame phone-back"><img src="images/muscles.webp" width="780" height="1688" alt="Form’s weekly muscle map with a color-coded body diagram and set totals."></div>
+            <div class="phone-frame phone-front"><img src="images/today.webp" width="780" height="1688" alt="Form’s Today dashboard with a calorie ring, protein, bodyweight, and quick actions." fetchpriority="high"></div>
+          </div>
+          <figcaption>Actual app screens with sample data</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="screens" class="section gallery-section" aria-labelledby="screens-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <p class="kicker">SCREENSHOTS</p>
+          <h2 id="screens-title">A look inside Form</h2>
+        </div>
+        <div class="screen-controls" aria-label="Choose an app screen" hidden>
+          <button type="button" data-screen="today" aria-pressed="true">Today</button>
+          <button type="button" data-screen="workout" aria-pressed="false">Workout</button>
+          <button type="button" data-screen="muscles" aria-pressed="false">Muscles</button>
+          <button type="button" data-screen="food" aria-pressed="false">Food</button>
+          <button type="button" data-screen="weight" aria-pressed="false">Weight</button>
+          <button type="button" data-screen="progress" aria-pressed="false">Progress</button>
+        </div>
+        <div class="gallery">
+          <article class="screen-panel" id="screen-today">
+            <div class="screen-copy"><p class="kicker">TODAY</p><h3>Your day at a glance.</h3><p>Check calories, protein, known sugar, and your latest weigh-in. Add food, log weight, or jump back into a workout from the same screen.</p><a href="images/today.webp" class="screenshot-link">View full screenshot</a></div>
+            <div class="screen-image"><img src="images/today.webp" width="780" height="1688" alt="Today dashboard with calorie and protein goals, weight, quick actions, and meals."></div>
+          </article>
+          <article class="screen-panel" id="screen-workout">
+            <div class="screen-copy"><p class="kicker">WORKOUT</p><h3>Keep moving between sets.</h3><p>Start an upper, lower, or full-body session. Tap a muscle to log sets, see your last performance, and check how long you’ve rested. Record weights in pounds, kilos, or plates.</p><a href="images/workout.webp" class="screenshot-link">View full screenshot</a></div>
+            <div class="screen-image"><img src="images/workout.webp" width="780" height="1688" alt="Active Full Body A workout showing a body map, rest timer, and sets logged." loading="lazy"></div>
+          </article>
+          <article class="screen-panel" id="screen-muscles">
+            <div class="screen-copy"><p class="kicker">MUSCLES</p><h3>See what you trained.</h3><p>Flip between front and back views, browse previous weeks, and tap a muscle group for its exercises and sets. The map includes sets from your active workout.</p><a href="images/muscles.webp" class="screenshot-link">View full screenshot</a></div>
+            <div class="screen-image"><img src="images/muscles.webp" width="780" height="1688" alt="Weekly muscle volume with a color-coded front body map and an overview of sets by muscle group." loading="lazy"></div>
+          </article>
+          <article class="screen-panel" id="screen-food">
+            <div class="screen-copy"><p class="kicker">FOOD</p><h3>Log the meals you actually eat.</h3><p>Look up a barcode, capture a Nutrition Facts label, or enter values by hand. Save frequent meals and recipes, then log the portion you ate.</p><a href="images/food.webp" class="screenshot-link">View full screenshot</a></div>
+            <div class="screen-image"><img src="images/food.webp" width="780" height="1688" alt="Food screen showing calories, saved meals, one-tap logging, and today’s food entries." loading="lazy"></div>
+          </article>
+          <article class="screen-panel" id="screen-weight">
+            <div class="screen-copy"><p class="kicker">WEIGHT</p><h3>Follow the weekly trend.</h3><p>Record morning weigh-ins, compare two seven-day averages, and see how the change compares with your weekly gain target.</p><a href="images/weight.webp" class="screenshot-link">View full screenshot</a></div>
+            <div class="screen-image"><img src="images/weight.webp" width="780" height="1688" alt="Weight screen with a daily check-in, two seven-day averages, average change, and weight history." loading="lazy"></div>
+          </article>
+          <article class="screen-panel" id="screen-progress">
+            <div class="screen-copy"><p class="kicker">PROGRESS</p><h3>Bring your training history.</h3><p>Open past workout days to review or edit exercises and sets. Paste a workout log from Apple Notes and preview Form’s interpretation before importing it.</p><a href="images/progress.webp" class="screenshot-link">View full screenshot</a></div>
+            <div class="screen-image"><img src="images/progress.webp" width="780" height="1688" alt="Progress screen with past workout days and the Apple Notes import action." loading="lazy"></div>
+          </article>
+        </div>
+        <dialog id="image-dialog" aria-label="App screenshot">
+          <form method="dialog"><button type="submit" class="dialog-close">Close</button></form>
+          <img alt="">
+        </dialog>
+      </div>
+    </section>
+
+    <section id="features" class="section features" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="section-heading"><p class="kicker">FEATURES</p><h2 id="features-title">Built for the gym floor</h2></div>
+        <div class="feature-grid">
+          <article><h3>Keep logging offline</h3><p>After your first online session, log food, weight, and workout sets without a connection. Form queues changes on your device and syncs when it can reach your server.</p></article>
+          <article><h3>Read labels on your phone</h3><p>Take a picture of a Nutrition Facts label to fill in suggested values. Text recognition runs on your device. Review the suggestions before saving.</p></article>
+          <article><h3>Give each person their own log</h3><p>Invite family members to your server with one-use links. Each account has its own goals, food logs, workouts, and offline storage.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup" class="section setup" aria-labelledby="setup-title">
+      <div class="wrap setup-grid">
+        <div class="setup-intro">
+          <p class="kicker">GET FORM</p>
+          <h2 id="setup-title">Run your own copy</h2>
+          <p>Download the source and run Form on your computer with Angular and Django. The local setup uses SQLite and creates a fresh tracker.</p>
+          <a class="button button-lime" href="form-source.zip" download>Download source ZIP</a>
+          <p class="setup-note">Use <a href="https://nodejs.org/en/download">Node.js 22.22.3</a> and <a href="https://www.python.org/downloads/">Python 3.10 or later</a>.</p>
+        </div>
+        <div class="setup-guide">
+          <h3>Start on your computer</h3>
+          <p>Unzip the download and open a terminal in the <code>Form</code> folder.</p>
+          <div class="platform-controls" aria-label="Operating system" hidden>
+            <button type="button" data-platform="windows" aria-pressed="true">Windows</button>
+            <button type="button" data-platform="unix" aria-pressed="false">macOS / Linux</button>
+          </div>
+          <div id="setup-windows" class="platform-guide">
+            <h4>Windows PowerShell</h4>
+            <p><strong>Terminal 1.</strong> Set up the database and start the API. Choose a username and password at the prompt.</p>
+            <div class="code"><pre><code>py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe backend\manage.py migrate
+.\.venv\Scripts\python.exe backend\manage.py createsuperuser
+.\.venv\Scripts\python.exe backend\manage.py runserver</code></pre></div>
+          </div>
+          <div id="setup-unix" class="platform-guide">
+            <h4>macOS or Linux</h4>
+            <p><strong>Terminal 1.</strong> Set up the database and start the API. Choose a username and password at the prompt.</p>
+            <div class="code"><pre><code>python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python backend/manage.py migrate
+.venv/bin/python backend/manage.py createsuperuser
+.venv/bin/python backend/manage.py runserver</code></pre></div>
+          </div>
+          <p><strong>Terminal 2.</strong> Leave Django running and start Angular from the <code>Form</code> folder. On Windows, use Command Prompt for this terminal.</p>
+          <div class="code"><pre><code>cd frontend
+npm ci
+npm start</code></pre></div>
+          <p>On that computer, open <a href="http://localhost:4200/">localhost:4200</a> and sign in with the account you just created.</p>
+          <details>
+            <summary>Use Form on an iPhone</summary>
+            <p>Serve the production Angular build and Django API together over HTTPS. Open your server’s URL in Safari, then use <strong>Share → Add to Home Screen</strong>. The ZIP includes the production build command and WSGI entry point.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap footer-inner">
+      <a class="brand" href="./" aria-label="Form home"><img src="images/form-icon.png" width="30" height="30" alt="">FORM</a>
+      <p>Built by Kevin Ferry</p>
+      <a href="https://github.com/KevinFerry1/FitnessApp">View on GitHub</a>
+    </div>
+  </footer>
+</body>
+</html>
