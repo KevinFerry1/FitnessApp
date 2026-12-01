@@ -9,7 +9,7 @@
   <meta property="og:description" content="Track your lifts, meals, and morning weight in one place. See the app and run your own copy.">
   <title>Form · Workout &amp; Nutrition Tracker</title>
   <link rel="icon" href="images/form-icon.png" type="image/png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=iphone-setup">
   <script src="site.js" defer></script>
 </head>
 <body>
@@ -33,7 +33,7 @@
           <p class="hero-description">Track your lifts, meals, and morning weight. See how your training adds up on a weekly muscle map.</p>
           <div class="actions">
             <a class="button button-lime" href="#screens">Explore the app</a>
-            <a class="button button-outline" href="#setup">Run your own copy</a>
+            <a class="button button-outline" href="#setup">Get Form on iPhone</a>
           </div>
           <p class="hero-note">Mobile-first web app · Self-hosted · Offline logging</p>
         </div>
@@ -106,47 +106,63 @@
     </section>
 
     <section id="setup" class="section setup" aria-labelledby="setup-title">
-      <div class="wrap setup-grid">
-        <div class="setup-intro">
-          <p class="kicker">GET FORM</p>
-          <h2 id="setup-title">Run your own copy</h2>
-          <p>Download the source and run Form on your computer with Angular and Django. The local setup uses SQLite and creates a fresh tracker.</p>
-          <a class="button button-lime" href="form-source.zip" download>Download source ZIP</a>
-          <p class="setup-note">Use <a href="https://nodejs.org/en/download">Node.js 22.22.3</a> and <a href="https://www.python.org/downloads/">Python 3.10 or later</a>.</p>
-        </div>
-        <div class="setup-guide">
-          <h3>Start on your computer</h3>
-          <p>Unzip the download and open a terminal in the <code>Form</code> folder.</p>
-          <div class="platform-controls" aria-label="Operating system" hidden>
-            <button type="button" data-platform="windows" aria-pressed="true">Windows</button>
-            <button type="button" data-platform="unix" aria-pressed="false">macOS / Linux</button>
+      <div class="wrap">
+        <div class="setup-grid">
+          <div class="setup-intro">
+            <p class="kicker">IPHONE SETUP</p>
+            <h2 id="setup-title">Use Form on an iPhone</h2>
+            <p>Ask the person hosting Form for an invitation link. Once you have it, you can create your account and add the app from your phone.</p>
           </div>
-          <div id="setup-windows" class="platform-guide">
-            <h4>Windows PowerShell</h4>
-            <p><strong>Terminal 1.</strong> Set up the database and start the API. Choose a username and password at the prompt.</p>
-            <div class="code"><pre><code>py -3 -m venv .venv
+          <div class="setup-guide phone-guide">
+            <h3>Add Form to your Home Screen</h3>
+            <ol class="install-steps">
+              <li><strong>Open your invitation in Safari.</strong><p>Create your account. If you already have one, open your Form app address and sign in.</p></li>
+              <li><strong>Tap Share, then Add to Home Screen.</strong><p>If Share is inside Safari’s page menu, open that menu first. Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</p></li>
+              <li><strong>Open Form from your Home Screen.</strong><p>Tap the new icon and sign in with the same account if prompted.</p></li>
+            </ol>
+            <p class="install-help">If the action is missing, look under <strong>Edit Actions</strong> in the Share menu. <a href="https://support.apple.com/guide/iphone/turn-a-website-into-an-app-iphea86e5236/ios">See Apple’s guide</a>.</p>
+          </div>
+        </div>
+        <div class="host-setup">
+          <div class="host-actions">
+            <div>
+              <h3>Hosting Form?</h3>
+              <p>Serve Form and its API at one HTTPS address. To invite someone, open your Form profile and select <strong>Create family invitation</strong>. Send each person their own link.</p>
+            </div>
+            <a class="button button-outline" href="form-source.zip" download>Download source ZIP</a>
+          </div>
+          <details class="host-details">
+            <summary>Developer setup instructions</summary>
+            <div class="setup-guide">
+              <p>The README in the ZIP covers HTTPS hosting. To test locally first, install <a href="https://nodejs.org/en/download">Node.js 22.22.3</a> and <a href="https://www.python.org/downloads/">Python 3.10 or later</a>, unzip the download, and open a terminal in the <code>Form</code> folder.</p>
+              <div class="platform-controls" aria-label="Operating system" hidden>
+                <button type="button" data-platform="windows" aria-pressed="true">Windows</button>
+                <button type="button" data-platform="unix" aria-pressed="false">macOS / Linux</button>
+              </div>
+              <div id="setup-windows" class="platform-guide">
+                <h4>Windows PowerShell</h4>
+                <p><strong>Terminal 1.</strong> Set up the database and start the API. Choose a username and password at the prompt.</p>
+                <div class="code"><pre><code>py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe backend\manage.py migrate
 .\.venv\Scripts\python.exe backend\manage.py createsuperuser
 .\.venv\Scripts\python.exe backend\manage.py runserver</code></pre></div>
-          </div>
-          <div id="setup-unix" class="platform-guide">
-            <h4>macOS or Linux</h4>
-            <p><strong>Terminal 1.</strong> Set up the database and start the API. Choose a username and password at the prompt.</p>
-            <div class="code"><pre><code>python3 -m venv .venv
+              </div>
+              <div id="setup-unix" class="platform-guide">
+                <h4>macOS or Linux</h4>
+                <p><strong>Terminal 1.</strong> Set up the database and start the API. Choose a username and password at the prompt.</p>
+                <div class="code"><pre><code>python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python backend/manage.py migrate
 .venv/bin/python backend/manage.py createsuperuser
 .venv/bin/python backend/manage.py runserver</code></pre></div>
-          </div>
-          <p><strong>Terminal 2.</strong> Leave Django running and start Angular from the <code>Form</code> folder. On Windows, use Command Prompt for this terminal.</p>
-          <div class="code"><pre><code>cd frontend
+              </div>
+              <p><strong>Terminal 2.</strong> Leave Django running and start Angular from the <code>Form</code> folder. On Windows, use Command Prompt for this terminal.</p>
+              <div class="code"><pre><code>cd frontend
 npm ci
 npm start</code></pre></div>
-          <p>On that computer, open <a href="http://localhost:4200/">localhost:4200</a> and sign in with the account you just created.</p>
-          <details>
-            <summary>Use Form on an iPhone</summary>
-            <p>Serve the production Angular build and Django API together over HTTPS. Open your server’s URL in Safari, then use <strong>Share → Add to Home Screen</strong>. The ZIP includes the production build command and WSGI entry point.</p>
+              <p>Open <a href="http://localhost:4200/">localhost:4200</a> and sign in with the account you just created.</p>
+            </div>
           </details>
         </div>
       </div>
