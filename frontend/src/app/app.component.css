@@ -32,6 +32,61 @@ main { width: min(100%, 1100px); margin: auto; }
 .primary, .secondary, .finish-button { min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; font-weight: 800; font-size: .82rem; } .primary { color: white; background: var(--green); box-shadow: 0 8px 20px #176b4a30; } .secondary { border: 1px solid #d8e2dd; color: var(--ink); background: white; } .wide { width: 100%; margin: 8px 0 22px; } .primary:disabled, .finish-button:disabled { opacity: .5; }
 .active-workout-head { display: flex; align-items: flex-start; justify-content: space-between; margin: 4px 0 18px; padding: 21px; border-radius: 22px; color: white; background: linear-gradient(130deg, #163e2f, #29654d); } .active-workout-head h2 { margin: 4px 0; } .active-workout-head p:not(.eyebrow) { margin: 0; color: #b6ccc3; font-size: .72rem; } .active-workout-head .eyebrow { color: #7dd9a3; } .live-pill { padding: 6px 9px; border-radius: 20px; background: #ffffff1a; color: #a7e5c0; font-size: .62rem; font-weight: 800; } .live-pill i { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: #74d69c; }
 .finish-button { width: 100%; margin-top: 6px; color: #8f413c; background: #f9e8e6; }
+.workout-view .active-workout-head {
+  position: sticky;
+  z-index: 5;
+  top: env(safe-area-inset-top, 0px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-radius: 17px;
+}
+.workout-view .active-workout-head h2 { margin: 0 0 3px; font-size: 1.2rem; overflow-wrap: anywhere; }
+.workout-view .finish-button { grid-column: 1 / -1; justify-self: end; width: auto; min-height: 36px; margin: 0; padding-inline: 12px; background: #ffffff24; color: white; font-size: .73rem; }
+.workout-map-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 9px; align-items: start; }
+.workout-body-card, .workout-muscle-panel { min-width: 0; border: 1px solid #e0e8e2; border-radius: 17px; background: white; }
+.workout-body-card { padding: 10px 6px; background: radial-gradient(ellipse at 50% 40%, #fff, #f3f7f4); }
+.workout-body-card app-muscle-map { --muscle-map-height: clamp(190px, calc(100dvh - 290px), 440px); }
+.workout-body-card p { margin: 5px 0 0; color: #556a5e; text-align: center; font-size: .68rem; }
+.workout-muscle-panel { padding: 10px; }
+.workout-overview-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 3px 0 8px; }
+.workout-overview-heading h3 { margin: 0; font-size: .94rem; }
+.workout-overview-heading > span { flex: none; color: #556a5e; font-size: .68rem; }
+.workout-overview-list { max-height: clamp(160px, calc(100dvh - 340px), 580px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.workout-overview-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; width: 100%; min-height: 36px; padding: 5px 4px; border: 0; border-top: 1px solid #edf1ee; background: white; text-align: left; font-size: .75rem; }
+.workout-overview-row b { min-width: 1.1em; color: #556a5e; text-align: right; font-variant-numeric: tabular-nums; }
+.workout-overview-row span:last-child { color: #667c6f; }
+.workout-overview-row.has-sets b { color: var(--green); }
+.workout-overview-row:hover, .workout-overview-row:focus-visible { background: var(--green-soft); }
+.workout-back { min-height: 40px; padding: 0; border: 0; background: none; color: var(--green); font-size: .76rem; font-weight: 750; }
+.workout-add { width: 100%; min-height: 40px; }
+.workout-muscle-panel .training-row { margin: 8px 0; padding: 12px; border-radius: 12px; box-shadow: none; }
+.training-note-field .training-notes { margin-bottom: 0; }
+.training-notes textarea { display: block; padding: 8px 10px; resize: vertical; }
+.training-copy-note { display: block; min-height: 38px; margin: 3px 0 0 auto; padding: 0 9px; border: 0; border-radius: 8px; background: var(--green-soft); color: var(--green); font-size: .75rem; font-weight: 750; }
+.training-copy-note:disabled { opacity: .6; }
+.training-previous summary { cursor: pointer; font-size: .75rem; font-weight: 750; }
+.training-previous[open] summary { margin-bottom: 10px; }
+.training-past small { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .workout-map-layout.editing-muscle { grid-template-columns: minmax(0, 1fr); }
+  .workout-map-layout.editing-muscle .workout-body-card { display: none; }
+}
+@media (min-width: 640px) {
+  .workout-view .active-workout-head { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .workout-view .finish-button { grid-column: auto; margin-left: 10px; }
+  .workout-map-layout { gap: 14px; }
+  .workout-body-card { position: sticky; top: 82px; padding: 14px 10px; }
+  .workout-muscle-panel { padding: 14px; }
+  .workout-overview-list { max-height: clamp(160px, calc(100dvh - 265px), 580px); }
+  .workout-overview-row { font-size: .85rem; }
+}
+@media (min-width: 760px) {
+  .page-view.workout-view { max-width: min(950px, calc(100% - 132px)); margin-right: max(0px, calc((100% - 950px) / 2 - 48px)); }
+}
 .import-callout { display: flex; align-items: center; width: 100%; margin: 14px 0; padding: 15px; border: 1px solid #dce7e1; border-radius: 18px; background: white; text-align: left; } .import-callout > span { display: grid; place-items: center; flex: 0 0 42px; height: 42px; margin-right: 12px; border-radius: 13px; background: var(--green-soft); color: var(--green); font-size: 1.2rem; } .import-callout > div { flex: 1; } .import-callout b, .import-callout small { display: block; } .import-callout b { font-size: .82rem; } .import-callout small { margin-top: 3px; color: var(--muted); font-size: .65rem; } .import-callout i { font-style: normal; color: #89958f; font-size: 1.3rem; }
 .history-date { display: grid; place-items: center; flex: 0 0 45px; height: 49px; border-radius: 13px; background: var(--green-soft); color: var(--green); line-height: 1; } .history-date b { font-size: 1.05rem; } .history-date small { font-size: .54rem; font-weight: 800; letter-spacing: .08em; } .history-card > span { color: #9ca8a2; font-size: 1.3rem; }
 .profile-card { display: flex; align-items: center; gap: 15px; padding: 22px; border-radius: 22px; color: white; background: linear-gradient(140deg, #163e2f, #2e684f); } .large-avatar { width: 58px; height: 58px; color: var(--green); background: #dff4e7; } .profile-card h2 { margin: 0; } .profile-card p { margin: 4px 0 0; color: #b8cfc5; font-size: .7rem; } .settings-list { margin-top: 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 19px; background: white; } .settings-list button { display: flex; justify-content: space-between; width: 100%; min-height: 54px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--line); background: white; font-size: .78rem; } .settings-list button:last-child { border-bottom: 0; } .settings-list b { color: var(--green); }

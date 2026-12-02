@@ -18,9 +18,15 @@
       <div class="sync-banner"><span>Offline storage unavailable</span><small>This browser can save only while connected. Check browser storage settings.</small></div>
     }
     @if (offline.pendingCount() > 0 || offline.syncError()) {
-      <button class="sync-banner" (click)="offline.retry()">
+      <button class="sync-banner" (click)="retryConnection()">
         <span>{{ offline.syncing() ? 'Syncing…' : offline.pendingCount() + ' saved change' + (offline.pendingCount() === 1 ? '' : 's') + ' waiting to sync' }}</span>
         <small>{{ offline.syncError() || 'Tap to retry now' }}</small>
+      </button>
+    }
+    @if (dashboardUnavailable() && !loading()) {
+      <button class="sync-banner" (click)="retryConnection()">
+        <span>Could not refresh your dashboard</span>
+        <small>Showing data saved on this device for {{ today().date | date:'MMM d' }}. Tap to retry.</small>
       </button>
     }
     @if (loading()) {
@@ -118,39 +124,83 @@
     @if (activeTab() === 'workout') {
       <section class="page-view workout-view">
         @if (activeWorkout(); as workout) {
-          <article class="active-workout-head"><div><p class="eyebrow">ACTIVE WORKOUT</p><h2>{{ workout.name }}</h2><p>Started {{ workout.started_at | date:'shortTime' }}</p></div><div class="workout-timer"><span>{{ lastSetTimer.label }}</span><strong>{{ lastSetTimer.value }}</strong></div></article>
-          <p class="training-guide">Log any row in any order. Logged exercises move to the top; unused options stay out of your history.</p>
-          @for (row of workoutRows(workout); track row.key; let index = $index) {
-            @if (entryFor(row); as entry) {
-              <article class="training-row" [class.logged]="row.exercise?.sets?.length">
-                <div class="training-row-head"><span class="training-order">{{ row.exercise?.sets?.length ? '#' + (index + 1) : 'OPTIONAL' }}</span><span class="training-group">{{ row.label }}</span>@if (row.exercise) { <button class="training-remove" (click)="removeWorkoutRow(row)" [disabled]="saving()" [attr.aria-label]="'Remove ' + row.exercise.exercise.name">Remove</button> }</div>
-                <label class="training-select"><span>Exercise</span><select [ngModel]="entry.addingOption ? '__new__' : entry.name" (ngModelChange)="selectWorkoutOption(row, $event)" [attr.aria-label]="row.label + ' variation'">@for (option of row.options; track option) { <option [value]="option">{{ option }}</option> }<option value="__new__">＋ Add new exercise…</option></select></label>
-                @if (entry.addingOption) {
-                  <div class="training-new-option">
-                    <label class="training-notes"><span>New exercise name</span><input [(ngModel)]="entry.newName" maxlength="160" placeholder="Type the machine or exercise name" (keyup.enter)="!saving() && saveExerciseOption(row)" [attr.aria-label]="row.label + ' new exercise name'"></label>
-                    <small>Save it to this dropdown for future workouts.</small>
-                    <div class="training-option-actions"><button class="secondary" (click)="entry.addingOption = false; entry.newName = ''" [disabled]="saving()">Cancel</button><button class="primary" (click)="saveExerciseOption(row)" [disabled]="saving() || !entry.newName.trim()">Save option</button></div>
-                  </div>
-                }
-                @if (row.exercise?.sets?.length) {
-                  <div class="training-saved-sets">@for (set of row.exercise!.sets; track set.id) { <div><span>Set {{ set.set_number }}</span><b>{{ set.weight ?? '—' }} {{ set.weight_unit === 'plate' ? 'plates' : set.weight_unit }} × {{ set.reps ?? '—' }}</b></div> }</div>
-                }
-                <div class="training-previous">
-                  <div class="training-previous-head"><b>Previous · {{ entry.name }}</b>@if (historyForExerciseName(entry.name, workout, 3).length > 1) { <button (click)="entry.showThree = !entry.showThree">{{ entry.showThree ? 'Show last only' : 'See last 3' }}</button> }</div>
-                  @for (past of historyForRow(row); track past.workout.id + '-' + past.exercise.id) {
-                    <div class="training-past"><b>{{ past.workout.started_at | date:'mediumDate' }} · {{ past.exercise.exercise.name }}</b><p>@for (set of past.exercise.sets; track set.id) { <span>{{ set.weight ?? '—' }} {{ set.weight_unit === 'plate' ? 'plates' : set.weight_unit }} × {{ set.reps ?? '—' }}@if (set.set_type && set.set_type !== 'working') { ({{ set.set_type }}) }@if (!$last) { · } </span> }</p>@if (past.exercise.notes) { <small>Exercise note: {{ past.exercise.notes }}</small> }@if (past.workout.notes) { <small>Workout note: {{ past.workout.notes }}</small> }</div>
-                  } @empty { <small>No earlier session for this variation yet.</small> }
+          <article class="active-workout-head">
+            <div><h2>{{ workout.name }}</h2><p>{{ workoutSetCount() }} {{ workoutSetCount() === 1 ? 'set' : 'sets' }} logged</p></div>
+            <div class="workout-timer"><span>{{ lastSetTimer.label }}</span><strong>{{ lastSetTimer.value }}</strong></div>
+            <button class="finish-button" (click)="finishWorkout()" [disabled]="saving()">Finish workout</button>
+          </article>
+          <div class="workout-map-layout" [class.editing-muscle]="selectedWorkoutGroup()">
+            <article class="workout-body-card">
+              <app-muscle-map [groups]="workoutMuscleGroups()" [selected]="selectedWorkoutMuscle()" (selectMuscle)="pickWorkoutMuscle($event)" />
+              <p>Tap a muscle to log sets.</p>
+            </article>
+            <section class="workout-muscle-panel" aria-labelledby="workout-muscle-heading">
+              @if (selectedWorkoutGroup(); as group) {
+                <button class="workout-back" (click)="pickWorkoutMuscle(null)">‹ All muscles</button>
+                <div class="workout-overview-heading">
+                  <h3 id="workout-muscle-heading" #workoutPanelHeading tabindex="-1">{{ group.label }}</h3>
+                  <span>{{ group.count }} {{ group.count === 1 ? 'set' : 'sets' }}</span>
                 </div>
-                <div class="training-inputs"><label><span>Weight</span><input type="number" inputmode="decimal" min="0" step="0.25" [(ngModel)]="entry.weight" placeholder="0"></label><label><span>Unit</span><select [(ngModel)]="entry.unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option><option value="plate">plates</option></select></label><label><span>Reps</span><input type="number" inputmode="numeric" min="0" [(ngModel)]="entry.reps" placeholder="8"></label></div>
-                @if (entry.unit === 'plate') { <small class="plate-hint">2.25 plates means two 45s and a 25 in your notation.</small> }
-                <label class="training-notes"><span>Notes</span><input [(ngModel)]="entry.notes" placeholder="Seat, form, how it felt…"></label>
-                @if (row.exercise) { <button class="training-detail-save" (click)="saveWorkoutRowDetails(row)" [disabled]="saving()">Save name / note</button> }
-                <button class="primary training-save" (click)="saveWorkoutRowSet(row)" [disabled]="saving() || entry.reps === null || entry.addingOption">＋ Log set</button>
-              </article>
-            }
-          } @empty { <article class="empty-state compact"><h3>Add an exercise</h3><p>Choose one to start your custom workout.</p></article> }
-          <button class="secondary wide" (click)="open('exercise')">＋ Add exercise</button>
-          <button class="finish-button" (click)="finishWorkout()" [disabled]="saving()">Finish workout</button>
+                @for (row of selectedWorkoutRows(); track row.key) {
+                  @if (entryFor(row); as entry) {
+                    <article class="training-row" [class.logged]="row.exercise?.sets?.length">
+                      @if (row.label !== group.label || row.exercise) {
+                        <div class="training-row-head">
+                          @if (row.label !== group.label) { <h4 class="training-group">{{ row.label }}</h4> }
+                          @if (row.exercise) { <button class="training-remove" (click)="removeWorkoutRow(row)" [disabled]="saving()" [attr.aria-label]="'Remove ' + row.exercise.exercise.name">Remove</button> }
+                        </div>
+                      }
+                      <label class="training-select"><span>Exercise</span><select [ngModel]="entry.addingOption ? '__new__' : entry.name" (ngModelChange)="selectWorkoutOption(row, $event)" [attr.aria-label]="row.label + ' variation'">@if (!row.options.length) { <option value="" disabled>Choose an exercise</option> }@for (option of row.options; track option) { <option [value]="option">{{ option }}</option> }<option value="__new__">＋ Add new exercise…</option></select></label>
+                      @if (entry.addingOption) {
+                        <div class="training-new-option">
+                          <label class="training-notes"><span>New exercise name</span><input [(ngModel)]="entry.newName" maxlength="160" placeholder="Type the machine or exercise name" (keyup.enter)="!saving() && saveExerciseOption(row)" [attr.aria-label]="row.label + ' new exercise name'"></label>
+                          <small>Save it to this dropdown for future workouts.</small>
+                          <div class="training-option-actions"><button class="secondary" (click)="entry.addingOption = false; entry.newName = ''" [disabled]="saving()">Cancel</button><button class="primary" (click)="saveExerciseOption(row)" [disabled]="saving() || !entry.newName.trim()">Save option</button></div>
+                        </div>
+                      }
+                      <div class="training-inputs"><label><span>Weight</span><input type="number" inputmode="decimal" min="0" step="0.25" [(ngModel)]="entry.weight" placeholder="0"></label><label><span>Unit</span><select [(ngModel)]="entry.unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option><option value="plate">plates</option></select></label><label><span>Reps</span><input type="number" inputmode="numeric" min="0" [(ngModel)]="entry.reps" placeholder="8"></label></div>
+                      @if (entry.unit === 'plate') { <small class="plate-hint">2.25 plates means two 45s and a 25 in your notation.</small> }
+                      @let previous = historyForExerciseName(entry.name, workout, 3);
+                      @let lastNote = previous[0]?.exercise.notes ?? '';
+                      <div class="training-note-field">
+                        <label class="training-notes"><span>Notes</span><textarea [(ngModel)]="entry.notes" rows="2" placeholder="Seat, form, how it felt…"></textarea></label>
+                        @if (lastNote.trim() && !entry.addingOption) {
+                          <button class="training-copy-note" (click)="entry.notes = lastNote" [disabled]="saving() || entry.notes === lastNote">Copy last note</button>
+                        }
+                      </div>
+                      @if (row.exercise) { <button class="training-detail-save" (click)="saveWorkoutRowDetails(row)" [disabled]="saving()">Save name / note</button> }
+                      <button class="primary training-save" (click)="saveWorkoutRowSet(row)" [disabled]="saving() || !entry.name || entry.reps === null || entry.addingOption">＋ Log set</button>
+                      @if (row.exercise?.sets?.length) {
+                        <div class="training-saved-sets">@for (set of row.exercise!.sets; track set.id) { <div><span>Set {{ set.set_number }}</span><b>{{ set.weight ?? '—' }} {{ set.weight_unit === 'plate' ? 'plates' : set.weight_unit }} × {{ set.reps ?? '—' }}</b></div> }</div>
+                      }
+                      <details class="training-previous">
+                        <summary>Previous sets and notes</summary>
+                        <div class="training-previous-head"><b>Previous · {{ entry.name }}</b>@if (previous.length > 1) { <button (click)="entry.showThree = !entry.showThree">{{ entry.showThree ? 'Show last only' : 'See last 3' }}</button> }</div>
+                        @for (past of (entry.showThree ? previous : previous.slice(0, 1)); track past.workout.id + '-' + past.exercise.id) {
+                          <div class="training-past"><b>{{ past.workout.started_at | date:'mediumDate' }} · {{ past.exercise.exercise.name }}</b><p>@for (set of past.exercise.sets; track set.id) { <span>{{ set.weight ?? '—' }} {{ set.weight_unit === 'plate' ? 'plates' : set.weight_unit }} × {{ set.reps ?? '—' }}@if (set.set_type && set.set_type !== 'working') { ({{ set.set_type }}) }@if (!$last) { · } </span> }</p>@if (past.exercise.notes) { <small>Exercise note: {{ past.exercise.notes }}</small> }@if (past.workout.notes) { <small>Workout note: {{ past.workout.notes }}</small> }</div>
+                        } @empty { <small>No earlier session for this variation yet.</small> }
+                      </details>
+                    </article>
+                  }
+                }
+                @if (group.rows.length) {
+                  <button class="secondary workout-add" (click)="open('exercise')" [disabled]="saving()">＋ Add another exercise</button>
+                }
+              } @else {
+                <div class="workout-overview-heading">
+                  <h3 id="workout-muscle-heading" #workoutPanelHeading tabindex="-1">Overview</h3>
+                  <span>Sets</span>
+                </div>
+                <div class="workout-overview-list">
+                  @for (group of workoutMuscleGroups(); track group.id) {
+                    <button class="workout-overview-row" (click)="pickWorkoutMuscle(group.id)" [class.has-sets]="group.count">
+                      <span>{{ group.label }}</span><b>{{ group.count }}</b><span aria-hidden="true">›</span>
+                    </button>
+                  }
+                </div>
+              }
+            </section>
+          </div>
         } @else {
           <article class="empty-state workout-empty"><span>◇</span><h2>Ready when you are</h2><p>Start a session and log each set without leaving this screen.</p><button class="primary" (click)="open('workout')">Start workout</button></article>
           <button class="import-callout" (click)="open('import')"><span>⇩</span><div><b>Import from Notes</b><small>Bring in your existing workout history</small></div><i>›</i></button>
@@ -308,7 +358,7 @@
 
     @if (sheet === 'exercise') {
       <p class="eyebrow">ACTIVE WORKOUT</p><h2>Add exercise</h2><p class="sheet-subtitle">Use the name you recognize at a glance.</p>
-      <label class="field"><span>Exercise name</span><input autofocus [(ngModel)]="exerciseName" placeholder="Bench press" (keyup.enter)="addExercise()"></label>
+      <label class="field"><span>Exercise name</span><input autofocus [(ngModel)]="exerciseName" maxlength="160" placeholder="Bench press" (keyup.enter)="addExercise()"></label>
       <button class="primary wide" (click)="addExercise()" [disabled]="saving() || !exerciseName.trim()">{{ saving() ? 'Adding…' : 'Add exercise' }}</button>
     }
 

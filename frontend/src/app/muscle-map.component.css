@@ -1,0 +1,17 @@
+:host { display: block; }
+button { font: inherit; }
+.body-switch { display: flex; max-width: 160px; margin: 0 auto; padding: 3px; border-radius: 10px; background: #e9efeb; }
+.body-switch button { flex: 1; min-height: 34px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: #718079; font-size: .68rem; font-weight: 750; }
+.body-switch button.active { color: #176b4a; background: white; box-shadow: 0 2px 5px #183e3010; }
+.muscle-body { display: block; width: 100%; max-width: 265px; margin: 10px auto 0; max-height: var(--muscle-map-height, none); overflow: visible; }
+.body-shadow { fill: #d8e2da; opacity: .45; }
+.body-base { fill: #e4eae6; stroke: #bbc8bf; stroke-width: 1.25; stroke-linejoin: round; }
+.body-base .body-line { fill: none; stroke: #c4cec7; }
+.body-region { cursor: pointer; stroke-width: 1.4; stroke-linejoin: round; transition: fill .2s, stroke .2s; }
+.body-region .body-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }
+.body-region.below { fill: #efd092; stroke: #c4a05d; }
+.body-region.good { fill: #7cbd9d; stroke: #4d9573; }
+.body-region.above { fill: #e9a293; stroke: #b96e5e; }
+.body-region.empty { fill: #e5eee8; stroke: #aebfb3; }
+.body-region.selected, .body-region:hover, .body-region:focus-visible { stroke: #173f30; stroke-width: 3; filter: drop-shadow(0 1px 3px #173f3028); outline: none; }
+@media (min-width: 600px) { .muscle-body { max-width: 270px; } }

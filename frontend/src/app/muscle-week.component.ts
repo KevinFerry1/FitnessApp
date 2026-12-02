@@ -1,12 +1,12 @@
 import { Component, ChangeDetectionStrategy, computed, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SavedExerciseOption } from './exercise-catalog';
-import { BACK_REGIONS, FRONT_REGIONS } from './muscle-body';
+import { MuscleMapComponent } from './muscle-map.component';
 import { calendarDay, mondayFor, MUSCLES, MuscleId, MuscleVolume, shiftDay, VolumeStatus, VolumeWorkout, weeklyVolume } from './muscle-volume';
 
 @Component({
   selector: 'app-muscle-week',
-  imports: [CommonModule],
+  imports: [CommonModule, MuscleMapComponent],
   templateUrl: './muscle-week.component.html',
   styleUrl: './muscle-week.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,7 +29,7 @@ export class MuscleWeekComponent {
   readonly groups = computed(() => weeklyVolume(this.workouts(), this.activeWorkout(), this.weekStart(), this.exerciseOptions()));
   readonly overview = computed(() => this.groups().filter((group) => group.id !== 'unassigned' || group.count > 0));
   readonly selectedGroup = computed(() => this.groups().find((group) => group.id === this.selected()) ?? null);
-  readonly regions = computed(() => this.view() === 'front' ? FRONT_REGIONS : BACK_REGIONS);
+  readonly mapGroups = computed(() => this.groups().map((group) => ({ ...group, statusLabel: this.statusLabel(group.status) })));
   readonly totalSets = computed(() => this.groups().reduce((count, group) => count + group.count, 0));
   readonly inRange = computed(() => this.groups().filter((group) => group.id !== 'unassigned' && group.status === 'good').length);
   readonly unassigned = computed(() => this.groups().find((group) => group.id === 'unassigned')!.count);

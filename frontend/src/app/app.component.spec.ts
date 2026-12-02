@@ -1,4 +1,4 @@
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AppComponent } from './app.component';
 import { PendingChange } from './offline-store';
@@ -16,6 +16,33 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     expect(fixture.componentInstance).toBeTruthy();
     expect(fixture.componentInstance.activeTab()).toBe('today');
+  });
+
+  it('labels a cached dashboard and refreshes it on reconnect even with nothing queued', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const app = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    const today = app.today();
+    const cached = { ...today, date: '2026-10-28' };
+    spyOn(app.offline, 'init').and.resolveTo();
+    spyOn(app.offline, 'getCached').and.callFake(async (key) => key === 'today' ? cached as never : null);
+    spyOn(app.offline, 'getPending').and.resolveTo([]);
+    spyOn(app.offline, 'cache').and.resolveTo();
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    http.expectOne('/api/today/').flush({}, { status: 503, statusText: 'Unavailable' });
+    http.match(() => true).forEach((request) => request.flush([], { status: 503, statusText: 'Unavailable' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Showing data saved on this device for Oct 28');
+    expect(app.offline.pendingCount()).toBe(0);
+
+    window.dispatchEvent(new Event('online'));
+    http.expectOne('/api/today/').flush(today);
+    http.match(() => true).forEach((request) => request.flush([], { status: 503, statusText: 'Unavailable' }));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    expect(app.today().date).toBe(today.date);
+    expect(fixture.nativeElement.textContent).not.toContain('Could not refresh your dashboard');
   });
 
   it('updates the Muscles tab immediately after logging and removing an offline set', async () => {
@@ -67,11 +94,13 @@ describe('AppComponent', () => {
       fixture.detectChanges();
       const root: HTMLElement = fixture.nativeElement;
       expect(root.querySelector('.active-workout-head h2')?.textContent).toBe(name);
-      expect([...root.querySelectorAll('.training-group')].map((group) => group.textContent)).toEqual([
+      expect(root.querySelectorAll('.training-row').length).toBe(0);
+      expect(app.workoutMuscleGroups().flatMap((group) => group.rows).map((row) => row.label)).toEqual([
+        'Chest', 'Traps / chest-supported row', 'Lats', 'Shoulder', 'Bicep', 'Triceps', 'Abs', 'Glutes', 'Quads', 'Hamstrings', 'Calves',
+      ]);
+      expect(app.workoutRows(app.activeWorkout()!).map((row) => row.label)).toEqual([
         'Chest', 'Traps / chest-supported row', 'Lats', 'Quads', 'Hamstrings', 'Glutes', 'Abs', 'Calves', 'Bicep', 'Triceps', 'Shoulder',
       ]);
-      expect(root.querySelectorAll('.training-order').length).toBe(11);
-      expect([...root.querySelectorAll('.training-order')].every((row) => row.textContent === 'OPTIONAL')).toBeTrue();
       expect(app.activeWorkout()!.workout_exercises).toEqual([]);
     });
   }
@@ -274,7 +303,7 @@ describe('AppComponent', () => {
         sets: [{ id: 4, set_number: 1, weight: 10, weight_unit: 'lb', reps: 7 }] }] }]);
     const row = app.workoutRows(app.activeWorkout()!).find((item) => item.family === 'shoulder')!;
     expect(row.options).toContain('Single arm lateral raise');
-    expect(app.historyForRow(row)[0].exercise.exercise.name).toBe('Single arm lateral raise');
+    expect(app.historyForExerciseName(app.entryFor(row).name, app.activeWorkout()!, 1)[0].exercise.exercise.name).toBe('Single arm lateral raise');
   });
 
   it('updates the previous panel when an exercise variation is selected', () => {
@@ -291,6 +320,7 @@ describe('AppComponent', () => {
     app.workouts.set([day(3, '2026-09-23T12:00:00Z', 'Pec deck', 50),
       day(2, '2026-09-22T12:00:00Z', 'Arsenal chest fly', 25),
       day(1, '2026-09-21T12:00:00Z', 'Arsenal chest fly', 20)]);
+    app.pickWorkoutMuscle('chest');
     fixture.detectChanges();
     const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.training-row')];
     const flyRow = rows.find((row) => row.querySelector('.training-group')?.textContent === 'Chest fly')!;
@@ -305,6 +335,50 @@ describe('AppComponent', () => {
     expect(flyRow.querySelector('.training-previous')?.textContent).toContain('25 lb');
     expect(flyRow.querySelector('.training-previous')?.textContent).not.toContain('50 lb');
     expect(flyRow.querySelector('.training-previous button')?.textContent).toContain('See last 3');
+  });
+
+  it('opens the same current-workout panel from the map and overview and saves a copied note verbatim', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const app = fixture.componentInstance;
+    spyOn(app, 'ngOnInit').and.stub();
+    spyOn(app.offline, 'cache').and.resolveTo();
+    spyOn(app.offline, 'getPending').and.resolveTo([]);
+    spyOn(app.offline, 'enqueue').and.resolveTo('saved');
+    const note = '  Seat 4\nLower the pad one notch.  ';
+    const previous = { id: 1, name: 'Full Body A', started_at: '2026-10-03T12:00:00Z', completed_at: '2026-10-03T13:00:00Z',
+      workout_exercises: [{ id: 2, exercise: { id: 3, name: 'Pec deck' }, notes: note,
+        sets: [{ id: 4, set_number: 1, weight: 40, weight_unit: 'lb', reps: 8 }] }] };
+    app.workouts.set([previous]);
+    app.activeTab.set('workout');
+    app.activeWorkout.set({ id: 10, name: 'Full Body A', started_at: '2026-10-06T12:00:00Z', completed_at: null, workout_exercises: [] });
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const overviewChest = () => [...root.querySelectorAll<HTMLButtonElement>('.workout-overview-row')]
+      .find((button) => button.querySelector('span')?.textContent === 'Chest')!;
+    expect(overviewChest().querySelector('b')?.textContent).toBe('0');
+    root.querySelector('.workout-body-card g[aria-label^="Chest:"]')!.dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    expect(root.querySelector('#workout-muscle-heading')?.textContent).toBe('Chest');
+    expect(root.querySelectorAll('.training-row').length).toBe(1);
+    expect(root.querySelector('.workout-timer')).toBeTruthy();
+    root.querySelector<HTMLButtonElement>('.workout-back')!.click();
+    fixture.detectChanges();
+    overviewChest().click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.training-copy-note')!.click();
+    fixture.detectChanges();
+    await Promise.resolve();
+    expect(root.querySelector<HTMLTextAreaElement>('.training-notes textarea')!.value).toBe(note);
+
+    const row = app.selectedWorkoutRows()[0];
+    app.entryFor(row).reps = 9;
+    await app.saveWorkoutRowSet(row);
+    fixture.detectChanges();
+    expect(app.activeWorkout()!.workout_exercises[0].notes).toBe(note);
+    expect(root.querySelector('.workout-timer span')?.textContent).toBe('Since last set');
+    root.querySelector<HTMLButtonElement>('.workout-back')!.click();
+    fixture.detectChanges();
+    expect(overviewChest().querySelector('b')?.textContent).toBe('1');
   });
 
   it('combines selected logged foods into one reusable recipe without changing today', () => {

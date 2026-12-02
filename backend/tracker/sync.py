@@ -162,7 +162,7 @@ class ExerciseOptionPayload(serializers.Serializer):
 
 class ExercisePayload(serializers.Serializer):
     name = serializers.CharField(max_length=160)
-    notes = serializers.CharField(allow_blank=True, required=False)
+    notes = serializers.CharField(allow_blank=True, required=False, trim_whitespace=False)
     sets = SetPayload(many=True)
 
 

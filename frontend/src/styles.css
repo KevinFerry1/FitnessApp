@@ -8,16 +8,14 @@ input, textarea, select { font-size: 16px; }
 .workout-timer { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap; }
 .workout-timer span { color: #b6e3c7; font-size: .65rem; font-weight: 700; }
 .workout-timer strong { font-variant-numeric: tabular-nums; font-size: 1.55rem; letter-spacing: -.04em; }
-.training-guide { margin: -5px 3px 15px; color: #61746a; font-size: .75rem; line-height: 1.5; }
 .training-row { margin: 10px 0; padding: 16px; border: 1px solid #dfe8e2; border-radius: 19px; background: #fff; box-shadow: 0 5px 22px #17352608; }
 .training-row.logged { border-color: #a6d3b7; }
 .training-row-head { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; }
-.training-order { flex: none; padding: 5px 7px; border-radius: 7px; background: #e9f5ee; color: #176b4a; font-size: .58rem; font-weight: 850; letter-spacing: .06em; }
-.training-group { flex: 1; min-width: 0; color: #53665b; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
-.training-remove { border: 0; background: none; color: #a03e39; font-size: .68rem; font-weight: 800; }
+.training-group { margin: 0; flex: 1; min-width: 0; color: #53665b; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.training-remove { margin-left: auto; border: 0; background: none; color: #a03e39; font-size: .68rem; font-weight: 800; }
 .training-select, .training-notes { display: block; }
 .training-select span, .training-notes span, .training-inputs label span { display: block; margin-bottom: 5px; color: #61746a; font-size: .64rem; font-weight: 800; }
-.training-select select, .training-notes input, .training-inputs input, .training-inputs select { width: 100%; min-width: 0; min-height: 47px; padding: 0 10px; border: 1px solid #d6e2da; border-radius: 11px; background: #fbfdfb; color: #15231f; }
+.training-select select, .training-notes input, .training-notes textarea, .training-inputs input, .training-inputs select { width: 100%; min-width: 0; min-height: 47px; padding: 0 10px; border: 1px solid #d6e2da; border-radius: 11px; background: #fbfdfb; color: #15231f; }
 .training-select select { font-weight: 750; }
 .training-new-option { margin-top: 12px; padding: 12px; border-radius: 12px; background: #e9f5ee; }
 .training-new-option small { display: block; margin: 7px 0 10px; color: #61746a; font-size: .72rem; }

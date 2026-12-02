@@ -1,6 +1,6 @@
 import { AuthService } from './auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DestroyRef, inject } from '@angular/core';
+import { afterNextRender, computed, DestroyRef, ElementRef, inject, Injector, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, OnDestroy, signal, ChangeDetectionStrategy, NgZone } from '@angular/core';
@@ -9,12 +9,15 @@ import { OfflineStore, PendingChange } from './offline-store';
 import { parseNutritionLabel } from './nutrition-label';
 import { AppUpdates } from './app-updates';
 import { MuscleWeekComponent } from './muscle-week.component';
+import { MuscleMapComponent } from './muscle-map.component';
+import { MUSCLES, MuscleId, muscleForExercise } from './muscle-volume';
 import { exerciseFamily, exerciseHistoryKey, familyForExercise, matchesSlot, SavedExerciseOption, slotsForWorkout, variationsForSlot } from './exercise-catalog';
 
 type Tab = 'today' | 'food' | 'workout' | 'muscles' | 'progress' | 'weight' | 'profile';
 type Sheet = 'food' | 'foodLog' | 'scanner' | 'weight' | 'workout' | 'exercise' | 'import' | 'profile' | 'savedMeal' | null;
 type NutritionSource = 'manual' | 'barcode' | 'label' | 'saved_meal';
 type EntityId = number | string;
+type WorkoutMuscle = MuscleId | 'unassigned';
 
 function localDateString(): string {
   const now = new Date();
@@ -60,7 +63,7 @@ interface ExerciseSet {
 
 interface WorkoutExercise {
   id: EntityId;
-  exercise: { id: EntityId; name: string };
+  exercise: { id: EntityId; name: string; muscle_group?: string };
   sets: ExerciseSet[];
   notes: string;
 }
@@ -152,13 +155,15 @@ interface WorkoutEntry {
 
 @Component({
   selector: 'app-tracker',
-  imports: [CommonModule, FormsModule, MuscleWeekComponent],
+  imports: [CommonModule, FormsModule, MuscleWeekComponent, MuscleMapComponent],
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly workoutPanelHeading = viewChild<ElementRef<HTMLElement>>('workoutPanelHeading');
   inviteLink = signal('');
   readonly api = '/api';
   readonly tabs: Array<{ id: Tab; label: string; icon: string }> = [
@@ -174,8 +179,15 @@ export class AppComponent implements OnInit, OnDestroy {
   activeTab = signal<Tab>('today');
   activeSheet = signal<Sheet>(null);
   loading = signal(true);
+  readonly dashboardUnavailable = signal(false);
   saving = signal(false);
   clockNow = signal(Date.now());
+  private readonly refreshOnReconnect = () => {
+    if (!this.loading()) this.refresh();
+  };
+  private readonly refreshOnReturn = () => {
+    if (!document.hidden) this.refreshOnReconnect();
+  };
   toast = signal('');
   today = signal<TodayResponse>({
     date: localDateString(),
@@ -190,6 +202,38 @@ export class AppComponent implements OnInit, OnDestroy {
   savedMeals = signal<SavedMeal[]>([]);
   weightEntries = signal<WeightEntry[]>([]);
   activeWorkout = signal<Workout | null>(null);
+  private readonly workoutMuscle = signal<{ id: EntityId; clientId?: string | null; group: WorkoutMuscle } | null>(null);
+  readonly selectedWorkoutMuscle = computed(() => {
+    const selection = this.workoutMuscle();
+    const workout = this.activeWorkout();
+    if (!selection || !workout) return null;
+    return selection.id === workout.id || (selection.clientId && selection.clientId === workout.client_id) ? selection.group : null;
+  });
+  readonly workoutMuscleGroups = computed(() => {
+    const workout = this.activeWorkout();
+    const groups = [...MUSCLES, { id: 'unassigned' as const, label: 'Unassigned', family: '' }]
+      .map((muscle) => ({ ...muscle, rows: [] as WorkoutRow[], count: 0 }));
+    if (!workout) return groups;
+    const options = this.exerciseOptions();
+    for (const row of this.workoutRows(workout)) {
+      const muscle = muscleForExercise(row.name, options, row.exercise ? row.exercise.exercise.muscle_group : row.family);
+      const group = groups.find((item) => item.id === (muscle ?? 'unassigned'))!;
+      group.rows.push(row);
+      group.count += row.exercise?.sets.length ?? 0;
+    }
+    return groups.filter((group) => group.id !== 'unassigned' || group.rows.length > 0);
+  });
+  readonly selectedWorkoutGroup = computed(() => this.workoutMuscleGroups().find((group) => group.id === this.selectedWorkoutMuscle()));
+  readonly selectedWorkoutRows = computed(() => {
+    const group = this.selectedWorkoutGroup();
+    if (!group || group.rows.length) return group?.rows ?? [];
+    const options = this.exerciseOptions();
+    const previousNames = this.workouts().flatMap((day) => day.workout_exercises.map((item) => item.exercise.name));
+    const names = [...new Set([...options.map((option) => option.name), ...previousNames])]
+      .filter((name) => muscleForExercise(name, options) === group.id);
+    return [{ key: `muscle:${group.id}`, label: group.label, family: group.family, options: names, name: names[0] ?? '' }];
+  });
+  readonly workoutSetCount = computed(() => this.workoutMuscleGroups().reduce((count, group) => count + group.count, 0));
   viewedWorkout = signal<Workout | null>(null);
   profile = signal<ProfileSettings>({ display_name: 'Your profile', calorie_goal: 2800, protein_goal: 180,
     preferred_weight_unit: 'lb', target_weekly_gain: 0.5 });
@@ -262,12 +306,16 @@ export class AppComponent implements OnInit, OnDestroy {
     this.appUpdates.start();
     this.clockInterval = window.setInterval(() => this.clockNow.set(Date.now()), 1000);
     this.offline.synced.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
+    window.addEventListener('online', this.refreshOnReconnect);
+    document.addEventListener('visibilitychange', this.refreshOnReturn);
     void this.initialize();
   }
 
   ngOnDestroy(): void {
     this.appUpdates.stop();
     if (this.clockInterval !== undefined) window.clearInterval(this.clockInterval);
+    window.removeEventListener('online', this.refreshOnReconnect);
+    document.removeEventListener('visibilitychange', this.refreshOnReturn);
   }
 
   private async initialize(): Promise<void> {
@@ -291,14 +339,16 @@ export class AppComponent implements OnInit, OnDestroy {
 
   refresh(): void {
     this.loading.set(true);
-    this.http.get<TodayResponse>(`${this.api}/today/`).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.http.get<TodayResponse>(`${this.api}/today/`, { timeout: 10000 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
         this.serverToday = data;
+        this.dashboardUnavailable.set(false);
         void this.offline.cache('today', data).catch(() => {});
         void this.applyLocalState();
         this.loading.set(false);
       },
       error: () => {
+        this.dashboardUnavailable.set(true);
         this.loading.set(false);
       },
     });
@@ -314,7 +364,12 @@ export class AppComponent implements OnInit, OnDestroy {
       this.profile.set({ ...this.profile(), ...data });
       void this.offline.cache('profile', data).catch(() => {});
       void this.applyLocalState();
-    } });
+    }, error: () => {} });
+  }
+
+  retryConnection(): void {
+    this.offline.retry();
+    this.refreshOnReconnect();
   }
 
   setTab(tab: Tab): void {
@@ -590,22 +645,36 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   async addExercise(): Promise<void> {
+    const name = this.exerciseName.trim();
+    if (this.saving() || !name || name.length > 160) return;
     const draft = await this.ensureDraft();
-    if (!draft || !this.exerciseName.trim()) return;
+    if (!draft) return;
     this.saving.set(true);
+    const updated = structuredClone(draft);
     const clientId = crypto.randomUUID();
-    draft.exercises.push({ client_id: clientId, name: this.exerciseName.trim(), notes: '', sets: [] });
+    updated.exercises.push({ client_id: clientId, name, notes: '', sets: [] });
     try {
-      await this.persistDraft(draft);
+      const selected = this.selectedWorkoutGroup();
+      const knownMuscle = muscleForExercise(name, this.exerciseOptions());
+      if (selected?.family && !knownMuscle) {
+        const option = { name, muscle_group: selected.family };
+        await this.offline.enqueue('exercise_option', option);
+      }
+      await this.persistDraft(updated);
       this.exerciseName = '';
       this.saving.set(false);
       this.close();
-      const exercise = this.activeWorkout()?.workout_exercises.find((item) => item.id === clientId);
-      if (exercise) this.selectExercise(exercise);
+      this.pickWorkoutMuscle(muscleForExercise(name, this.exerciseOptions()) ?? 'unassigned');
     } catch {
-      draft.exercises.pop();
       this.failAction('Could not save exercise on this device');
     }
+  }
+
+  pickWorkoutMuscle(group: WorkoutMuscle | null): void {
+    const workout = this.activeWorkout();
+    if (!workout) return;
+    this.workoutMuscle.set(group === null ? null : { id: workout.id, clientId: workout.client_id, group });
+    afterNextRender(() => this.workoutPanelHeading()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   workoutRows(workout: Workout): WorkoutRow[] {
@@ -735,13 +804,6 @@ export class AppComponent implements OnInit, OnDestroy {
       .slice(0, limit);
   }
 
-  historyForRow(row: WorkoutRow): Array<{ workout: Workout; exercise: WorkoutExercise }> {
-    const active = this.activeWorkout();
-    if (!active) return [];
-    const entry = this.entryFor(row);
-    return this.historyForExerciseName(entry.name, active, entry.showThree ? 3 : 1);
-  }
-
   get lastSetTimer(): { label: string; value: string } {
     const workout = this.activeWorkout();
     if (!workout) return { label: 'Since last set', value: '00:00' };
@@ -775,12 +837,12 @@ export class AppComponent implements OnInit, OnDestroy {
     const draft = structuredClone(current);
     let index = row.exercise ? this.draftExerciseIndex(draft, row, originalIndex) : -1;
     if (index < 0) {
-      draft.exercises.push({ client_id: crypto.randomUUID(), name: entry.name.trim(), notes: entry.notes.trim(), sets: [] });
+      draft.exercises.push({ client_id: crypto.randomUUID(), name: entry.name.trim(), notes: entry.notes, sets: [] });
       index = draft.exercises.length - 1;
     }
     const exercise = draft.exercises[index];
     exercise.name = entry.name.trim();
-    exercise.notes = entry.notes.trim();
+    exercise.notes = entry.notes;
     const savedAt = new Date().toISOString();
     exercise.sets.push({ set_number: exercise.sets.length + 1, weight, weight_unit: entry.unit,
       reps, set_type: 'working', performed_at: savedAt });
@@ -809,9 +871,9 @@ export class AppComponent implements OnInit, OnDestroy {
     const draft = structuredClone(current);
     const exercise = draft.exercises[this.draftExerciseIndex(draft, row, originalIndex)];
     if (!exercise) return;
-    if (exercise.name === entry.name.trim() && exercise.notes === entry.notes.trim()) return;
+    if (exercise.name === entry.name.trim() && exercise.notes === entry.notes) return;
     exercise.name = entry.name.trim();
-    exercise.notes = entry.notes.trim();
+    exercise.notes = entry.notes;
     this.saving.set(true);
     try { await this.persistDraft(draft); this.saving.set(false); }
     catch { this.failAction('Could not save exercise details'); }
@@ -1478,7 +1540,7 @@ export class AppComponent implements OnInit, OnDestroy {
       this.serverWorkouts = data;
       void this.offline.cache('workouts', data).catch(() => {});
       void this.applyLocalState();
-    } });
+    }, error: () => {} });
   }
 
   private loadSavedMeals(): void {
@@ -1486,7 +1548,7 @@ export class AppComponent implements OnInit, OnDestroy {
       this.serverSavedMeals = data;
       void this.offline.cache('savedMeals', data).catch(() => {});
       void this.applyLocalState();
-    } });
+    }, error: () => {} });
   }
 
   private loadWeightEntries(): void {
@@ -1494,7 +1556,7 @@ export class AppComponent implements OnInit, OnDestroy {
       this.serverWeightEntries = data;
       void this.offline.cache('weightEntries', data).catch(() => {});
       void this.applyLocalState();
-    } });
+    }, error: () => {} });
   }
 
   private finishAction(message: string): void {

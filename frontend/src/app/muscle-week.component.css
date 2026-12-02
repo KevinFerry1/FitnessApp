@@ -27,19 +27,6 @@ i.below { background: #d9a846; } i.good { background: #419b72; } i.above { backg
 .muscle-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
 .body-card, .muscle-sidebar { min-width: 0; border: 1px solid #e0e8e2; border-radius: 18px; background: white; }
 .body-card { position: sticky; top: 12px; padding: 12px 6px; background: radial-gradient(ellipse at 50% 40%, #fff, #f3f7f4); }
-.body-switch { display: flex; max-width: 160px; margin: 0 auto; padding: 3px; border-radius: 10px; background: #e9efeb; }
-.body-switch button { flex: 1; min-height: 34px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: #718079; font-size: .68rem; font-weight: 750; }
-.body-switch button.active { color: #176b4a; background: white; box-shadow: 0 2px 5px #183e3010; }
-.muscle-body { display: block; width: 100%; max-width: 265px; margin: 10px auto 0; overflow: visible; }
-.body-shadow { fill: #d8e2da; opacity: .45; }
-.body-base { fill: #e4eae6; stroke: #bbc8bf; stroke-width: 1.25; stroke-linejoin: round; }
-.body-base .body-line { fill: none; stroke: #c4cec7; }
-.body-region { cursor: pointer; stroke-width: 1.4; stroke-linejoin: round; transition: fill .2s, stroke .2s; }
-.body-region .body-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }
-.body-region.below { fill: #efd092; stroke: #c4a05d; }
-.body-region.good { fill: #7cbd9d; stroke: #4d9573; }
-.body-region.above { fill: #e9a293; stroke: #b96e5e; }
-.body-region.selected, .body-region:hover, .body-region:focus-visible { stroke: #173f30; stroke-width: 3; filter: drop-shadow(0 1px 3px #173f3028); outline: none; }
 .body-instruction { margin: 4px 4px 0; color: #718079; text-align: center; font-size: .62rem; line-height: 1.45; }
 .unassigned-callout { display: block; width: 100%; padding: 10px 4px 0; border: 0; background: none; color: #786130; font-size: .62rem; font-weight: 700; line-height: 1.5; }
 .muscle-sidebar { padding: 12px 10px; }
@@ -82,7 +69,6 @@ i.below { background: #d9a846; } i.good { background: #419b72; } i.above { backg
   .muscle-page { padding: 2px 28px 28px; }
   .muscle-layout { grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr); gap: 18px; }
   .body-card { padding: 18px 14px; }
-  .muscle-body { max-width: 270px; }
   .muscle-sidebar { padding: 18px; }
   .muscle-overview-row > span { gap: 8px; font-size: .76rem; }
   .muscle-overview-row > b { font-size: .9rem; }
