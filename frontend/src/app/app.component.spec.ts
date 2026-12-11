@@ -119,12 +119,14 @@ describe('AppComponent', () => {
     expect(overviewNames()).toEqual(['Chest', 'Traps / upper back', 'Lats', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Abs']);
     expect(bodyRegion('Chest')).toBeTruthy();
     expect(bodyRegion('Quads')).toBeNull();
+    expect(root.querySelector('.workout-body-pair svg')?.getAttribute('viewBox')).toBe('12 5 216 232');
 
     app.activeWorkout.set({ ...workout, name: 'Lower B' });
     fixture.detectChanges();
     expect(overviewNames()).toEqual(['Abs', 'Glutes', 'Quads', 'Hamstrings', 'Calves', 'Adductors', 'Abductors']);
     expect(bodyRegion('Quads')).toBeTruthy();
     expect(bodyRegion('Chest')).toBeNull();
+    expect(root.querySelector('.workout-body-pair svg')?.getAttribute('viewBox')).toBe('61 145 118 307');
   });
 
   it('cancels a new workout immediately and queues a deletion for the same draft', async () => {

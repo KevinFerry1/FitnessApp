@@ -53,34 +53,37 @@ main { width: min(100%, 1100px); margin: auto; }
 .workout-map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; align-items: start; }
 .workout-body-card, .workout-muscle-panel { min-width: 0; border: 1px solid #e0e8e2; border-radius: 17px; background: white; }
 .workout-body-card { padding: 10px 6px; background: radial-gradient(ellipse at 50% 40%, #fff, #f3f7f4); }
-.workout-body-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; --muscle-map-height: clamp(170px, 28dvh, 260px); }
-.workout-body-card p { margin: 5px 0 0; color: #556a5e; text-align: center; font-size: .68rem; }
+.workout-body-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; --muscle-map-height: clamp(115px, calc(100dvh - 540px), 300px); }
 .workout-muscle-panel { padding: 10px; }
 .workout-overview-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 3px 0 8px; }
 .workout-overview-heading h3 { margin: 0; font-size: .94rem; }
 .workout-overview-heading > span { flex: none; color: #556a5e; font-size: .68rem; }
 .workout-overview-list { max-height: clamp(160px, calc(100dvh - 340px), 580px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .workout-overview-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; width: 100%; min-height: 36px; padding: 5px 4px; border: 0; border-top: 1px solid #edf1ee; background: white; text-align: left; font-size: .75rem; }
+.workout-overview-row span:first-child { overflow-wrap: anywhere; }
 .workout-overview-row b { min-width: 1.1em; color: #556a5e; text-align: right; font-variant-numeric: tabular-nums; }
 .workout-overview-row span:last-child { color: #667c6f; }
 .workout-overview-row.has-sets b { color: var(--green); }
 .workout-overview-row:hover, .workout-overview-row:focus-visible { background: var(--green-soft); }
 .workout-back { min-height: 40px; padding: 0; border: 0; background: none; color: var(--green); font-size: .76rem; font-weight: 750; }
 .workout-add { width: 100%; min-height: 40px; }
-.workout-muscle-panel .training-row { margin: 8px 0; padding: 12px; border-radius: 12px; box-shadow: none; }
-.training-note-field { display: flex; align-items: flex-end; gap: 6px; }
-.training-note-field .training-notes { flex: 1; min-width: 0; margin-bottom: 0; }
-.training-notes textarea { display: block; padding: 8px 10px; resize: vertical; }
-.training-clear-note { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: white; color: #8f413c; }
-.training-clear-note:disabled { opacity: .4; }
-.training-previous summary { cursor: pointer; font-size: .75rem; font-weight: 750; }
-.training-previous[open] summary { margin-bottom: 10px; }
-.training-past small { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 639px) {
   .workout-map-layout.editing-muscle .workout-body-card { display: none; }
+  .full-body-workout .workout-body-pair { --muscle-map-height: clamp(90px, calc(100dvh - 585px), 280px); }
+  .workout-overview-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
+  .full-body-workout .workout-overview-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (min-width: 375px) and (max-width: 639px) {
-  .workout-map-layout:not(.editing-muscle) { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+@media (min-width: 420px) and (max-width: 639px) {
+  .workout-overview-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) and (max-height: 680px) {
+  .workout-view .active-workout-head { padding-block: 8px; row-gap: 5px; }
+  .workout-body-card { padding-block: 7px; }
+  .full-body-workout:not(.editing-muscle) { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
+  .full-body-workout .workout-body-pair { --muscle-map-height: 170px; gap: 4px; }
+  .full-body-workout .workout-overview-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 4px; }
+  .full-body-workout .workout-overview-row { grid-template-columns: minmax(0, 1fr) auto; gap: 3px; }
+  .full-body-workout .workout-overview-row span:last-child { display: none; }
 }
 @media (min-width: 640px) {
   .workout-view .active-workout-head { grid-template-columns: minmax(0, 1fr) auto auto; }

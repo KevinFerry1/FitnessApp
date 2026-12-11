@@ -3,13 +3,15 @@
 } @else {
   <div class="body-view-label">{{ view() === 'front' ? 'Front' : 'Back' }}</div>
 }
-<svg class="muscle-body" viewBox="0 0 240 520" role="group" [attr.aria-label]="view() + ' body muscle map'">
+<svg class="muscle-body" [class.framed-upper]="framing() === 'upper'" [class.framed-lower]="framing() === 'lower'" [attr.viewBox]="viewBox()" role="group" [attr.aria-label]="view() + ' body muscle map'">
   <ellipse class="body-shadow" cx="120" cy="504" rx="63" ry="7" />
   <g class="body-base" aria-hidden="true">
     <ellipse cx="120" cy="35" rx="21" ry="26" />
     <path d="M110 59 L130 59 L134 77 L106 77 Z" />
     <path d="M87 79 Q104 72 120 76 Q136 72 153 79 L166 120 L157 156 L149 204 L160 246 Q141 258 120 252 Q99 258 80 246 L91 204 L83 156 L74 120 Z" />
-    <path d="M81 82 Q60 81 53 111 L41 162 Q32 178 30 197 L20 242 L23 259 L32 265 L41 254 L48 230 L60 193 L66 164 L79 129 Z M159 82 Q180 81 187 111 L199 162 Q208 178 210 197 L220 242 L217 259 L208 265 L199 254 L192 230 L180 193 L174 164 L161 129 Z" />
+    @if (framing() !== 'lower') {
+      <path d="M81 82 Q60 81 53 111 L41 162 Q32 178 30 197 L20 242 L23 259 L32 265 L41 254 L48 230 L60 193 L66 164 L79 129 Z M159 82 Q180 81 187 111 L199 162 Q208 178 210 197 L220 242 L217 259 L208 265 L199 254 L192 230 L180 193 L174 164 L161 129 Z" />
+    }
     <path d="M81 239 Q94 233 118 245 L114 291 L110 345 L108 365 L101 419 L96 479 L99 491 L79 498 L71 492 L82 473 L78 421 L75 366 L77 348 L72 291 Z M159 239 Q146 233 122 245 L126 291 L130 345 L132 365 L139 419 L144 479 L141 491 L161 498 L169 492 L158 473 L162 421 L165 366 L163 348 L168 291 Z" />
     <path class="body-line" d="M120 95 L120 230 M84 359 Q96 354 107 360 M133 360 Q144 354 156 359" />
   </g>

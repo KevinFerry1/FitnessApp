@@ -215,8 +215,11 @@ export class AppComponent implements OnInit, OnDestroy {
     if (!selection || !workout) return null;
     return selection.id === workout.id || (selection.clientId && selection.clientId === workout.client_id) ? selection.group : null;
   });
+  private readonly workoutSlots = computed(() => slotsForWorkout(this.activeWorkout()?.name ?? ''));
+  readonly workoutMapFraming = computed(() =>
+    this.workoutSlots() === UPPER_SLOTS ? 'upper' : this.workoutSlots() === LOWER_SLOTS ? 'lower' : 'full');
   private readonly workoutTemplateMuscles = computed(() => {
-    const slots = slotsForWorkout(this.activeWorkout()?.name ?? '');
+    const slots = this.workoutSlots();
     return slots === UPPER_SLOTS || slots === LOWER_SLOTS
       ? new Set(slots.map((slot) => muscleForExercise('', [], slot.id)))
       : null;

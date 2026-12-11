@@ -132,13 +132,12 @@
               <button class="finish-button" (click)="finishWorkout()" [disabled]="saving()">Finish workout</button>
             </div>
           </article>
-          <div class="workout-map-layout" [class.editing-muscle]="selectedWorkoutGroup()">
+          <div class="workout-map-layout" [class.editing-muscle]="selectedWorkoutGroup()" [class.full-body-workout]="workoutMapFraming() === 'full'">
             <article class="workout-body-card">
               <div class="workout-body-pair">
-                <app-muscle-map view="front" [showViewSwitch]="false" [groups]="workoutMuscleGroups()" [selected]="selectedWorkoutMuscle()" (selectMuscle)="pickWorkoutMuscle($event)" />
-                <app-muscle-map view="back" [showViewSwitch]="false" [groups]="workoutMuscleGroups()" [selected]="selectedWorkoutMuscle()" (selectMuscle)="pickWorkoutMuscle($event)" />
+                <app-muscle-map view="front" [showViewSwitch]="false" [framing]="workoutMapFraming()" [groups]="workoutMuscleGroups()" [selected]="selectedWorkoutMuscle()" (selectMuscle)="pickWorkoutMuscle($event)" />
+                <app-muscle-map view="back" [showViewSwitch]="false" [framing]="workoutMapFraming()" [groups]="workoutMuscleGroups()" [selected]="selectedWorkoutMuscle()" (selectMuscle)="pickWorkoutMuscle($event)" />
               </div>
-              <p>Tap a muscle to log sets.</p>
             </article>
             <section class="workout-muscle-panel" aria-labelledby="workout-muscle-heading">
               @if (selectedWorkoutGroup(); as group) {

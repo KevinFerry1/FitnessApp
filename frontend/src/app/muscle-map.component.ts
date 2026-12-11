@@ -21,6 +21,12 @@ export class MuscleMapComponent {
   readonly selected = input<MuscleId | 'unassigned' | null>(null);
   readonly view = model<'front' | 'back'>('front');
   readonly showViewSwitch = input(true);
+  readonly framing = input<'full' | 'upper' | 'lower'>('full');
+  readonly viewBox = computed(() => ({
+    full: '0 0 240 520',
+    upper: '12 5 216 232',
+    lower: '61 145 118 307',
+  })[this.framing()]);
   readonly selectMuscle = output<MuscleId>();
   readonly regions = computed(() => {
     const regions = this.view() === 'front' ? FRONT_REGIONS : BACK_REGIONS;
