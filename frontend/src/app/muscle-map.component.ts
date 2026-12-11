@@ -20,6 +20,7 @@ export class MuscleMapComponent {
   readonly groups = input.required<MapGroup[]>();
   readonly selected = input<MuscleId | 'unassigned' | null>(null);
   readonly view = model<'front' | 'back'>('front');
+  readonly showViewSwitch = input(true);
   readonly selectMuscle = output<MuscleId>();
   readonly regions = computed(() => {
     const regions = this.view() === 'front' ? FRONT_REGIONS : BACK_REGIONS;

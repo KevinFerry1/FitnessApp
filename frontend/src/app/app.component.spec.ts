@@ -350,7 +350,7 @@ describe('AppComponent', () => {
     expect(app.historyForExerciseName(app.entryFor(row).name, app.activeWorkout()!, 1)[0].exercise.exercise.name).toBe('Single arm lateral raise');
   });
 
-  it('updates the previous panel when an exercise variation is selected', () => {
+  it('updates the history and autofills the latest note when an exercise variation is selected', async () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
     const day = (id: number, date: string, name: string, weight: number) => ({
@@ -369,6 +369,9 @@ describe('AppComponent', () => {
     const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.training-row')];
     const flyRow = rows.find((row) => row.querySelector('.training-group')?.textContent === 'Chest fly')!;
     const select = flyRow.querySelector<HTMLSelectElement>('.training-select select')!;
+    const notes = flyRow.querySelector<HTMLTextAreaElement>('.training-notes textarea')!;
+    await Promise.resolve();
+    expect(notes.value).toBe('Note 3');
     expect(flyRow.querySelector<HTMLDetailsElement>('.training-previous')?.open).toBeTrue();
     expect(flyRow.querySelector('.training-previous')?.textContent).toContain('50 lb');
     expect(flyRow.querySelector('.training-previous')?.textContent).not.toContain('25 lb');
@@ -377,6 +380,8 @@ describe('AppComponent', () => {
     select.value = 'Arsenal chest fly';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
+    await Promise.resolve();
+    expect(notes.value).toBe('Note 2');
     expect(flyRow.querySelector('.training-previous')?.textContent).toContain('25 lb');
     expect(flyRow.querySelector('.training-previous')?.textContent).not.toContain('50 lb');
     expect([...flyRow.querySelectorAll('.training-past small')].map((note) => note.textContent)).toEqual([
@@ -389,7 +394,7 @@ describe('AppComponent', () => {
     expect(flyRow.querySelectorAll('.training-past').length).toBe(1);
   });
 
-  it('opens the same current-workout panel from the map and overview and saves a copied note verbatim', async () => {
+  it('opens exercises from both maps and the overview, and saves or clears autofilled notes', async () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
     spyOn(app, 'ngOnInit').and.stub();
@@ -408,16 +413,21 @@ describe('AppComponent', () => {
     const overviewChest = () => [...root.querySelectorAll<HTMLButtonElement>('.workout-overview-row')]
       .find((button) => button.querySelector('span')?.textContent === 'Chest')!;
     expect(overviewChest().querySelector('b')?.textContent).toBe('0');
-    root.querySelector('.workout-body-card g[aria-label^="Chest:"]')!.dispatchEvent(new MouseEvent('click'));
+    const front = root.querySelector('.workout-body-card svg[aria-label="front body muscle map"]')!;
+    const back = root.querySelector('.workout-body-card svg[aria-label="back body muscle map"]')!;
+    front.querySelector('g[aria-label^="Chest:"]')!.dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
     expect(root.querySelector('#workout-muscle-heading')?.textContent).toBe('Chest');
     expect(root.querySelectorAll('.training-row').length).toBe(1);
     expect(root.querySelector('.workout-timer')).toBeTruthy();
     root.querySelector<HTMLButtonElement>('.workout-back')!.click();
     fixture.detectChanges();
-    overviewChest().click();
+    back.querySelector('g[aria-label^="Glutes:"]')!.dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
-    root.querySelector<HTMLButtonElement>('.training-copy-note')!.click();
+    expect(root.querySelector('#workout-muscle-heading')?.textContent).toBe('Glutes');
+    root.querySelector<HTMLButtonElement>('.workout-back')!.click();
+    fixture.detectChanges();
+    overviewChest().click();
     fixture.detectChanges();
     await Promise.resolve();
     expect(root.querySelector<HTMLTextAreaElement>('.training-notes textarea')!.value).toBe(note);
@@ -428,6 +438,12 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     expect(app.activeWorkout()!.workout_exercises[0].notes).toBe(note);
     expect(root.querySelector('.workout-timer span')?.textContent).toBe('Since last set');
+    root.querySelector<HTMLButtonElement>('.training-clear-note')!.click();
+    fixture.detectChanges();
+    await Promise.resolve();
+    expect(root.querySelector<HTMLTextAreaElement>('.training-notes textarea')!.value).toBe('');
+    await app.saveWorkoutRowDetails(app.selectedWorkoutRows()[0]);
+    expect(app.activeWorkout()!.workout_exercises[0].notes).toBe('');
     root.querySelector<HTMLButtonElement>('.workout-back')!.click();
     fixture.detectChanges();
     expect(overviewChest().querySelector('b')?.textContent).toBe('1');

@@ -1,4 +1,8 @@
-<div class="body-switch" aria-label="Body view"><button (click)="view.set('front')" [class.active]="view() === 'front'" [attr.aria-pressed]="view() === 'front'">Front</button><button (click)="view.set('back')" [class.active]="view() === 'back'" [attr.aria-pressed]="view() === 'back'">Back</button></div>
+@if (showViewSwitch()) {
+  <div class="body-switch" aria-label="Body view"><button (click)="view.set('front')" [class.active]="view() === 'front'" [attr.aria-pressed]="view() === 'front'">Front</button><button (click)="view.set('back')" [class.active]="view() === 'back'" [attr.aria-pressed]="view() === 'back'">Back</button></div>
+} @else {
+  <div class="body-view-label">{{ view() === 'front' ? 'Front' : 'Back' }}</div>
+}
 <svg class="muscle-body" viewBox="0 0 240 520" role="group" [attr.aria-label]="view() + ' body muscle map'">
   <ellipse class="body-shadow" cx="120" cy="504" rx="63" ry="7" />
   <g class="body-base" aria-hidden="true">

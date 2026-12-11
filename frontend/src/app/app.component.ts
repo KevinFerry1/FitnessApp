@@ -153,7 +153,7 @@ interface WorkoutEntry {
   weight: number | null;
   unit: WorkoutUnit;
   reps: number | null;
-  notes: string;
+  notes: string | null;
   showThree: boolean;
   addingOption: boolean;
   newName: string;
@@ -763,7 +763,7 @@ export class AppComponent implements OnInit, OnDestroy {
       weight: row.exercise?.sets.at(-1)?.weight == null ? null : Number(row.exercise.sets.at(-1)!.weight),
       unit: ((row.exercise?.sets.at(-1)?.weight_unit ?? priorUnit) as WorkoutUnit | undefined) ?? this.profile().preferred_weight_unit,
       reps: null,
-      notes: row.exercise?.notes ?? '',
+      notes: row.exercise?.notes ?? null,
       showThree: true,
       addingOption: false,
       newName: '',
@@ -775,6 +775,7 @@ export class AppComponent implements OnInit, OnDestroy {
     entry.addingOption = name === '__new__';
     if (!entry.addingOption && entry.name !== name) {
       entry.name = name;
+      entry.notes = null;
       entry.showThree = true;
     }
   }
@@ -789,10 +790,8 @@ export class AppComponent implements OnInit, OnDestroy {
     }
     const existing = row.options.find((option) => exerciseHistoryKey(option) === exerciseHistoryKey(name));
     if (existing) {
-      entry.name = existing;
-      entry.addingOption = false;
+      this.selectWorkoutOption(row, existing);
       entry.newName = '';
-      entry.showThree = true;
       return;
     }
     const slot = slotsForWorkout(this.activeWorkout()?.name ?? '').find((item) => item.id === row.family);
@@ -802,10 +801,8 @@ export class AppComponent implements OnInit, OnDestroy {
     try {
       await this.offline.enqueue('exercise_option', option);
       this.exerciseOptions.update((options) => [...options.filter((item) => item.name.toLowerCase() !== name.toLowerCase()), option]);
-      entry.name = name;
-      entry.addingOption = false;
+      this.selectWorkoutOption(row, name);
       entry.newName = '';
-      entry.showThree = true;
       this.saving.set(false);
       this.showToast('Exercise saved for future workouts');
     } catch { this.failAction('Could not save exercise option'); }
@@ -858,8 +855,15 @@ export class AppComponent implements OnInit, OnDestroy {
     return byId >= 0 ? byId : originalIndex;
   }
 
+  private workoutNotesToSave(entry: WorkoutEntry): string {
+    if (entry.notes !== null) return entry.notes;
+    const workout = this.activeWorkout();
+    return workout ? this.historyForExerciseName(entry.name, workout, 1)[0]?.exercise.notes ?? '' : '';
+  }
+
   async saveWorkoutRowSet(row: WorkoutRow): Promise<void> {
     const entry = this.entryFor(row);
+    const notes = this.workoutNotesToSave(entry);
     const reps = Number(entry.reps);
     const weight = entry.weight === null ? null : Number(entry.weight);
     if (!entry.name.trim() || entry.reps === null || !Number.isInteger(reps) || reps < 0 ||
@@ -873,12 +877,12 @@ export class AppComponent implements OnInit, OnDestroy {
     const draft = structuredClone(current);
     let index = row.exercise ? this.draftExerciseIndex(draft, row, originalIndex) : -1;
     if (index < 0) {
-      draft.exercises.push({ client_id: crypto.randomUUID(), name: entry.name.trim(), notes: entry.notes, sets: [] });
+      draft.exercises.push({ client_id: crypto.randomUUID(), name: entry.name.trim(), notes, sets: [] });
       index = draft.exercises.length - 1;
     }
     const exercise = draft.exercises[index];
     exercise.name = entry.name.trim();
-    exercise.notes = entry.notes;
+    exercise.notes = notes;
     const savedAt = new Date().toISOString();
     exercise.sets.push({ set_number: exercise.sets.length + 1, weight, weight_unit: entry.unit,
       reps, set_type: 'working', performed_at: savedAt });
@@ -901,15 +905,16 @@ export class AppComponent implements OnInit, OnDestroy {
     if (!row.exercise) return;
     const entry = this.entryFor(row);
     if (!entry.name.trim()) return;
+    const notes = this.workoutNotesToSave(entry);
     const originalIndex = this.activeWorkout()?.workout_exercises.findIndex((item) => item.id === row.exercise?.id) ?? -1;
     const current = await this.ensureDraft();
     if (!current) return;
     const draft = structuredClone(current);
     const exercise = draft.exercises[this.draftExerciseIndex(draft, row, originalIndex)];
     if (!exercise) return;
-    if (exercise.name === entry.name.trim() && exercise.notes === entry.notes) return;
+    if (exercise.name === entry.name.trim() && exercise.notes === notes) return;
     exercise.name = entry.name.trim();
-    exercise.notes = entry.notes;
+    exercise.notes = notes;
     this.saving.set(true);
     try { await this.persistDraft(draft); this.saving.set(false); }
     catch { this.failAction('Could not save exercise details'); }

@@ -1,5 +1,6 @@
 :host { display: block; }
 button { font: inherit; }
+.body-view-label { color: #176b4a; text-align: center; font-size: .75rem; font-weight: 750; }
 .body-switch { display: flex; max-width: 160px; margin: 0 auto; padding: 3px; border-radius: 10px; background: #e9efeb; }
 .body-switch button { flex: 1; min-height: 34px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: #718079; font-size: .68rem; font-weight: 750; }
 .body-switch button.active { color: #176b4a; background: white; box-shadow: 0 2px 5px #183e3010; }
