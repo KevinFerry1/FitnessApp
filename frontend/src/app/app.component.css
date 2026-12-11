@@ -79,6 +79,9 @@ main { width: min(100%, 1100px); margin: auto; }
 @media (max-width: 639px) {
   .workout-map-layout.editing-muscle .workout-body-card { display: none; }
 }
+@media (min-width: 375px) and (max-width: 639px) {
+  .workout-map-layout:not(.editing-muscle) { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+}
 @media (min-width: 640px) {
   .workout-view .active-workout-head { grid-template-columns: minmax(0, 1fr) auto auto; }
   .workout-actions { grid-column: auto; }
