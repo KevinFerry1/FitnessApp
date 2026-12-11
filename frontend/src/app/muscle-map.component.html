@@ -10,7 +10,7 @@
     <path class="body-line" d="M120 95 L120 230 M84 359 Q96 354 107 360 M133 360 Q144 354 156 359" />
   </g>
   @for (region of regions(); track region.muscle) {
-    @let group = groupFor(region.muscle);
+    @let group = region.group;
   <g class="body-region" [class.below]="group.status === 'below'" [class.good]="group.status === 'good' || (!group.status && group.count > 0)" [class.above]="group.status === 'above'" [class.empty]="!group.status && group.count === 0" [class.selected]="selected() === region.muscle" role="button" tabindex="0" [attr.aria-label]="group.label + ': ' + group.count + ' sets' + (group.statusLabel ? ', ' + group.statusLabel : '')" [attr.aria-pressed]="selected() === region.muscle" (click)="selectMuscle.emit(region.muscle)" (keydown.enter)="selectMuscle.emit(region.muscle)" (keydown.space)="selectMuscle.emit(region.muscle); $event.preventDefault()">
       <title>{{ group.label }} · {{ group.count }} sets</title><path class="body-hit" [attr.d]="region.path" /><path [attr.d]="region.path" />
     </g>

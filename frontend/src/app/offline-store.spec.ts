@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { OfflineStore } from './offline-store';
 
 function writeLegacy(key: string, value: unknown): Promise<void> {
@@ -86,6 +86,35 @@ describe('Account offline storage', () => {
     expect(post.calls.mostRecent().args[2].headers['X-Fitness-Account']).toBe(String(id));
     post.and.returnValue(of({}));
     await store.flush();
+    expect(store.pendingCount()).toBe(0);
+  });
+
+  it('sends a cancellation that replaces a workout while its save is in flight', async () => {
+    const saveResponse = new Subject<unknown>();
+    let markSaveStarted!: () => void;
+    const saveStarted = new Promise<void>((resolve) => { markSaveStarted = resolve; });
+    const post = jasmine.createSpy('post').and.callFake((_url: string, { kind }: { kind: string }) => {
+      if (kind === 'workout') {
+        markSaveStarted();
+        return saveResponse;
+      }
+      return of({});
+    });
+    const store = new OfflineStore({ post } as unknown as HttpClient);
+    stores.push(store);
+    await store.selectAccount(nextId());
+    await store.flush();
+    const clientId = crypto.randomUUID();
+    await store.enqueue('workout', { name: 'Upper A', revision: 1 }, clientId);
+    await saveStarted;
+    await store.enqueue('workout_delete', { workout_client_id: clientId }, clientId);
+    saveResponse.next({});
+    await store.flush();
+
+    expect(post.calls.allArgs().map((args) => args[1])).toEqual([
+      { kind: 'workout', client_id: clientId, payload: { name: 'Upper A', revision: 1 } },
+      { kind: 'workout_delete', client_id: clientId, payload: { workout_client_id: clientId } },
+    ]);
     expect(store.pendingCount()).toBe(0);
   });
 });

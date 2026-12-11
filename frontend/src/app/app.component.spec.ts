@@ -105,6 +105,50 @@ describe('AppComponent', () => {
     });
   }
 
+  it('filters both the overview and map for upper and lower workouts', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const app = fixture.componentInstance;
+    spyOn(app, 'ngOnInit').and.stub();
+    app.activeTab.set('workout');
+    const workout = { id: 1, started_at: new Date().toISOString(), completed_at: null, workout_exercises: [] };
+    const root: HTMLElement = fixture.nativeElement;
+    const bodyRegion = (name: string) => root.querySelector(`.workout-body-card g[aria-label^="${name}:"]`);
+    const overviewNames = () => [...root.querySelectorAll('.workout-overview-row > span:first-child')].map((row) => row.textContent);
+    app.activeWorkout.set({ ...workout, name: 'Upper A' });
+    fixture.detectChanges();
+    expect(overviewNames()).toEqual(['Chest', 'Traps / upper back', 'Lats', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Abs']);
+    expect(bodyRegion('Chest')).toBeTruthy();
+    expect(bodyRegion('Quads')).toBeNull();
+
+    app.activeWorkout.set({ ...workout, name: 'Lower B' });
+    fixture.detectChanges();
+    expect(overviewNames()).toEqual(['Abs', 'Glutes', 'Quads', 'Hamstrings', 'Calves', 'Adductors', 'Abductors']);
+    expect(bodyRegion('Quads')).toBeTruthy();
+    expect(bodyRegion('Chest')).toBeNull();
+  });
+
+  it('cancels a new workout immediately and queues a deletion for the same draft', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const app = fixture.componentInstance;
+    spyOn(app, 'ngOnInit').and.stub();
+    const cache = spyOn(app.offline, 'cache').and.resolveTo();
+    spyOn(app.offline, 'getPending').and.resolveTo([]);
+    const enqueue = spyOn(app.offline, 'enqueue').and.resolveTo('saved');
+    const confirm = spyOn(window, 'confirm');
+    const previous = { id: 7, name: 'Upper B', started_at: new Date().toISOString(), completed_at: new Date().toISOString(), workout_exercises: [] };
+    app['serverWorkouts'] = [previous];
+    await app.startWorkout();
+    const active = app.activeWorkout()!;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cancel-workout')).toBeTruthy();
+    await app.cancelWorkout();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(enqueue).toHaveBeenCalledWith('workout_delete', { server_id: undefined, workout_client_id: active.client_id }, active.client_id!);
+    expect(cache).toHaveBeenCalledWith('activeDraft', null);
+    expect(app.activeWorkout()).toBeNull();
+    expect(app.workouts()).toEqual([previous]);
+  });
+
   it('shows the latest matching exercise and can expand to three sessions', () => {
     const app = TestBed.createComponent(AppComponent).componentInstance;
     const exercise = (id: number) => ({ id, exercise: { id, name: 'Chest fly' }, notes: 'Seat 4',
@@ -311,13 +355,13 @@ describe('AppComponent', () => {
     const app = fixture.componentInstance;
     const day = (id: number, date: string, name: string, weight: number) => ({
       id, name: 'Upper B', started_at: date, completed_at: date,
-      workout_exercises: [{ id, exercise: { id, name }, notes: '',
+      workout_exercises: [{ id, exercise: { id, name }, notes: `Note ${id}`,
         sets: [{ id, set_number: 1, weight, weight_unit: 'lb', reps: 7 }] }],
     });
     app.activeTab.set('workout');
     app.activeWorkout.set({ id: 10, name: 'Upper B', started_at: '2026-09-24T12:00:00Z',
       completed_at: null, workout_exercises: [] });
-    app.workouts.set([day(3, '2026-09-23T12:00:00Z', 'Pec deck', 50),
+    app.workouts.set([day(4, '2026-09-20T12:00:00Z', 'Arsenal chest fly', 15), day(3, '2026-09-23T12:00:00Z', 'Pec deck', 50),
       day(2, '2026-09-22T12:00:00Z', 'Arsenal chest fly', 25),
       day(1, '2026-09-21T12:00:00Z', 'Arsenal chest fly', 20)]);
     app.pickWorkoutMuscle('chest');
@@ -325,6 +369,7 @@ describe('AppComponent', () => {
     const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.training-row')];
     const flyRow = rows.find((row) => row.querySelector('.training-group')?.textContent === 'Chest fly')!;
     const select = flyRow.querySelector<HTMLSelectElement>('.training-select select')!;
+    expect(flyRow.querySelector<HTMLDetailsElement>('.training-previous')?.open).toBeTrue();
     expect(flyRow.querySelector('.training-previous')?.textContent).toContain('50 lb');
     expect(flyRow.querySelector('.training-previous')?.textContent).not.toContain('25 lb');
     expect(flyRow.querySelector('.training-previous button')).toBeNull();
@@ -334,7 +379,14 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     expect(flyRow.querySelector('.training-previous')?.textContent).toContain('25 lb');
     expect(flyRow.querySelector('.training-previous')?.textContent).not.toContain('50 lb');
-    expect(flyRow.querySelector('.training-previous button')?.textContent).toContain('See last 3');
+    expect([...flyRow.querySelectorAll('.training-past small')].map((note) => note.textContent)).toEqual([
+      'Exercise note: Note 2', 'Exercise note: Note 1', 'Exercise note: Note 4',
+    ]);
+    const historyToggle = flyRow.querySelector<HTMLButtonElement>('.training-previous button')!;
+    expect(historyToggle.textContent).toContain('Show last only');
+    historyToggle.click();
+    fixture.detectChanges();
+    expect(flyRow.querySelectorAll('.training-past').length).toBe(1);
   });
 
   it('opens the same current-workout panel from the map and overview and saves a copied note verbatim', async () => {

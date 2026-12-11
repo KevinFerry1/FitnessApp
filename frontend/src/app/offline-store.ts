@@ -171,10 +171,7 @@ export class OfflineStore implements OnDestroy {
           kind: item.kind, client_id: item.id, payload: item.payload,
         }, { headers: { 'X-Fitness-Account': String(this.accountId) } }));
         // A workout can change while its previous revision is in flight.
-        const latest = await this.get<PendingChange>('queue', item.id);
-        if (latest && JSON.stringify(latest.payload) === JSON.stringify(item.payload)) {
-          await this.remove('queue', item.id);
-        }
+        await this.removeIfUnchanged(item);
         sentAny = true;
         this.syncError.set('');
         await this.updateCount();
@@ -218,11 +215,18 @@ export class OfflineStore implements OnDestroy {
     });
   }
 
-  private async remove(store: string, key: string): Promise<void> {
+  private async removeIfUnchanged(item: PendingChange): Promise<void> {
     const db = await this.requireDatabase();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(store, 'readwrite');
-      tx.objectStore(store).delete(key);
+      const tx = db.transaction('queue', 'readwrite');
+      const queue = tx.objectStore('queue');
+      const request = queue.get(item.id);
+      request.onsuccess = () => {
+        const latest = request.result as PendingChange | undefined;
+        if (latest?.kind === item.kind && JSON.stringify(latest.payload) === JSON.stringify(item.payload)) {
+          queue.delete(item.id);
+        }
+      };
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });

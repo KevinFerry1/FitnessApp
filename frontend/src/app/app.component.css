@@ -45,7 +45,11 @@ main { width: min(100%, 1100px); margin: auto; }
   border-radius: 17px;
 }
 .workout-view .active-workout-head h2 { margin: 0 0 3px; font-size: 1.2rem; overflow-wrap: anywhere; }
-.workout-view .finish-button { grid-column: 1 / -1; justify-self: end; width: auto; min-height: 36px; margin: 0; padding-inline: 12px; background: #ffffff24; color: white; font-size: .73rem; }
+.workout-actions { grid-column: 1 / -1; justify-self: end; display: flex; gap: 8px; }
+.workout-view .finish-button, .cancel-workout { width: auto; min-height: 36px; margin: 0; padding-inline: 12px; color: white; font-size: .73rem; }
+.workout-view .finish-button { background: #ffffff24; }
+.cancel-workout { border: 1px solid #ffffff50; border-radius: 14px; background: none; font-weight: 750; }
+.cancel-workout:disabled { opacity: .5; }
 .workout-map-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 9px; align-items: start; }
 .workout-body-card, .workout-muscle-panel { min-width: 0; border: 1px solid #e0e8e2; border-radius: 17px; background: white; }
 .workout-body-card { padding: 10px 6px; background: radial-gradient(ellipse at 50% 40%, #fff, #f3f7f4); }
@@ -77,7 +81,7 @@ main { width: min(100%, 1100px); margin: auto; }
 }
 @media (min-width: 640px) {
   .workout-view .active-workout-head { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .workout-view .finish-button { grid-column: auto; margin-left: 10px; }
+  .workout-actions { grid-column: auto; }
   .workout-map-layout { gap: 14px; }
   .workout-body-card { position: sticky; top: 82px; padding: 14px 10px; }
   .workout-muscle-panel { padding: 14px; }

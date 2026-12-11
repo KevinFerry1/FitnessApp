@@ -11,13 +11,19 @@ import { AppUpdates } from './app-updates';
 import { MuscleWeekComponent } from './muscle-week.component';
 import { MuscleMapComponent } from './muscle-map.component';
 import { MUSCLES, MuscleId, muscleForExercise } from './muscle-volume';
-import { exerciseFamily, exerciseHistoryKey, familyForExercise, matchesSlot, SavedExerciseOption, slotsForWorkout, variationsForSlot } from './exercise-catalog';
+import { exerciseFamily, exerciseHistoryKey, familyForExercise, LOWER_SLOTS, matchesSlot, SavedExerciseOption, slotsForWorkout, UPPER_SLOTS, variationsForSlot } from './exercise-catalog';
 
 type Tab = 'today' | 'food' | 'workout' | 'muscles' | 'progress' | 'weight' | 'profile';
 type Sheet = 'food' | 'foodLog' | 'scanner' | 'weight' | 'workout' | 'exercise' | 'import' | 'profile' | 'savedMeal' | null;
 type NutritionSource = 'manual' | 'barcode' | 'label' | 'saved_meal';
 type EntityId = number | string;
 type WorkoutMuscle = MuscleId | 'unassigned';
+type WorkoutDeletion = { server_id?: number; workout_client_id?: string };
+
+function matchesWorkoutDeletion(workout: Workout, deleted: WorkoutDeletion): boolean {
+  return (deleted.server_id !== undefined && workout.id === deleted.server_id) ||
+    (deleted.workout_client_id !== undefined && workout.client_id === deleted.workout_client_id);
+}
 
 function localDateString(): string {
   const now = new Date();
@@ -209,15 +215,26 @@ export class AppComponent implements OnInit, OnDestroy {
     if (!selection || !workout) return null;
     return selection.id === workout.id || (selection.clientId && selection.clientId === workout.client_id) ? selection.group : null;
   });
+  private readonly workoutTemplateMuscles = computed(() => {
+    const slots = slotsForWorkout(this.activeWorkout()?.name ?? '');
+    return slots === UPPER_SLOTS || slots === LOWER_SLOTS
+      ? new Set(slots.map((slot) => muscleForExercise('', [], slot.id)))
+      : null;
+  });
   readonly workoutMuscleGroups = computed(() => {
     const workout = this.activeWorkout();
-    const groups = [...MUSCLES, { id: 'unassigned' as const, label: 'Unassigned', family: '' }]
+    const templateMuscles = this.workoutTemplateMuscles();
+    const groups = [...MUSCLES.filter((muscle) => !templateMuscles || templateMuscles.has(muscle.id)),
+      { id: 'unassigned' as const, label: 'Unassigned', family: '' }]
       .map((muscle) => ({ ...muscle, rows: [] as WorkoutRow[], count: 0 }));
     if (!workout) return groups;
     const options = this.exerciseOptions();
     for (const row of this.workoutRows(workout)) {
-      const muscle = muscleForExercise(row.name, options, row.exercise ? row.exercise.exercise.muscle_group : row.family);
-      const group = groups.find((item) => item.id === (muscle ?? 'unassigned'))!;
+      const muscle = row.exercise
+        ? muscleForExercise(row.name, options, row.exercise.exercise.muscle_group)
+        : muscleForExercise('', [], row.family);
+      const group = groups.find((item) => item.id === (muscle ?? 'unassigned'));
+      if (!group) continue;
       group.rows.push(row);
       group.count += row.exercise?.sets.length ?? 0;
     }
@@ -233,7 +250,7 @@ export class AppComponent implements OnInit, OnDestroy {
       .filter((name) => muscleForExercise(name, options) === group.id);
     return [{ key: `muscle:${group.id}`, label: group.label, family: group.family, options: names, name: names[0] ?? '' }];
   });
-  readonly workoutSetCount = computed(() => this.workoutMuscleGroups().reduce((count, group) => count + group.count, 0));
+  readonly workoutSetCount = computed(() => this.activeWorkout()?.workout_exercises.reduce((count, exercise) => count + exercise.sets.length, 0) ?? 0);
   viewedWorkout = signal<Workout | null>(null);
   profile = signal<ProfileSettings>({ display_name: 'Your profile', calorie_goal: 2800, protein_goal: 180,
     preferred_weight_unit: 'lb', target_weekly_gain: 0.5 });
@@ -647,6 +664,11 @@ export class AppComponent implements OnInit, OnDestroy {
   async addExercise(): Promise<void> {
     const name = this.exerciseName.trim();
     if (this.saving() || !name || name.length > 160) return;
+    const knownMuscle = muscleForExercise(name, this.exerciseOptions());
+    if (!this.workoutAllowsMuscle(knownMuscle)) {
+      this.showToast('Choose an exercise for this workout day');
+      return;
+    }
     const draft = await this.ensureDraft();
     if (!draft) return;
     this.saving.set(true);
@@ -655,7 +677,6 @@ export class AppComponent implements OnInit, OnDestroy {
     updated.exercises.push({ client_id: clientId, name, notes: '', sets: [] });
     try {
       const selected = this.selectedWorkoutGroup();
-      const knownMuscle = muscleForExercise(name, this.exerciseOptions());
       if (selected?.family && !knownMuscle) {
         const option = { name, muscle_group: selected.family };
         await this.offline.enqueue('exercise_option', option);
@@ -672,9 +693,14 @@ export class AppComponent implements OnInit, OnDestroy {
 
   pickWorkoutMuscle(group: WorkoutMuscle | null): void {
     const workout = this.activeWorkout();
-    if (!workout) return;
+    if (!workout || (group && !this.workoutMuscleGroups().some((item) => item.id === group))) return;
     this.workoutMuscle.set(group === null ? null : { id: workout.id, clientId: workout.client_id, group });
     afterNextRender(() => this.workoutPanelHeading()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  private workoutAllowsMuscle(muscle: MuscleId | null): boolean {
+    const templateMuscles = this.workoutTemplateMuscles();
+    return !muscle || !templateMuscles || templateMuscles.has(muscle);
   }
 
   workoutRows(workout: Workout): WorkoutRow[] {
@@ -738,7 +764,7 @@ export class AppComponent implements OnInit, OnDestroy {
       unit: ((row.exercise?.sets.at(-1)?.weight_unit ?? priorUnit) as WorkoutUnit | undefined) ?? this.profile().preferred_weight_unit,
       reps: null,
       notes: row.exercise?.notes ?? '',
-      showThree: false,
+      showThree: true,
       addingOption: false,
       newName: '',
     };
@@ -747,19 +773,26 @@ export class AppComponent implements OnInit, OnDestroy {
   selectWorkoutOption(row: WorkoutRow, name: string): void {
     const entry = this.entryFor(row);
     entry.addingOption = name === '__new__';
-    if (!entry.addingOption) { entry.name = name; entry.showThree = false; }
+    if (!entry.addingOption && entry.name !== name) {
+      entry.name = name;
+      entry.showThree = true;
+    }
   }
 
   async saveExerciseOption(row: WorkoutRow): Promise<void> {
     const entry = this.entryFor(row);
     const name = entry.newName.trim();
     if (!name || name.length > 160) { this.showToast('Enter an exercise name up to 160 characters'); return; }
+    if (!this.workoutAllowsMuscle(muscleForExercise(name, this.exerciseOptions()))) {
+      this.showToast('Choose an exercise for this workout day');
+      return;
+    }
     const existing = row.options.find((option) => exerciseHistoryKey(option) === exerciseHistoryKey(name));
     if (existing) {
       entry.name = existing;
       entry.addingOption = false;
       entry.newName = '';
-      entry.showThree = false;
+      entry.showThree = true;
       return;
     }
     const slot = slotsForWorkout(this.activeWorkout()?.name ?? '').find((item) => item.id === row.family);
@@ -772,7 +805,7 @@ export class AppComponent implements OnInit, OnDestroy {
       entry.name = name;
       entry.addingOption = false;
       entry.newName = '';
-      entry.showThree = false;
+      entry.showThree = true;
       this.saving.set(false);
       this.showToast('Exercise saved for future workouts');
     } catch { this.failAction('Could not save exercise option'); }
@@ -798,9 +831,12 @@ export class AppComponent implements OnInit, OnDestroy {
       .filter((workout) => workout.id !== active.id && (!active.client_id || workout.client_id !== active.client_id) &&
         new Date(workout.started_at) <= new Date(active.started_at))
       .sort((left, right) => Date.parse(right.started_at) - Date.parse(left.started_at))
-      .flatMap((workout) => workout.workout_exercises
-        .filter((exercise) => exercise.sets.length > 0 && exerciseHistoryKey(exercise.exercise.name) === selectedKey)
-        .map((exercise) => ({ workout, exercise })))
+      .flatMap((workout) => {
+        const exercise = workout.workout_exercises
+          .filter((item) => item.sets.length > 0 && exerciseHistoryKey(item.exercise.name) === selectedKey)
+          .at(-1);
+        return exercise ? [{ workout, exercise }] : [];
+      })
       .slice(0, limit);
   }
 
@@ -949,6 +985,19 @@ export class AppComponent implements OnInit, OnDestroy {
     } catch { this.failAction('Could not finish workout on this device'); }
   }
 
+  async cancelWorkout(): Promise<void> {
+    const workout = this.activeWorkout();
+    if (!workout || this.saving()) return;
+    if (this.workoutSetCount() && !window.confirm(`Cancel ${workout.name} and discard its logged sets?`)) return;
+    this.saving.set(true);
+    try {
+      await this.queueWorkoutDeletion(workout);
+      this.workoutMuscle.set(null);
+      this.showToast('Workout canceled');
+      this.saving.set(false);
+    } catch { this.failAction('Could not cancel workout'); }
+  }
+
   async saveProfile(): Promise<void> {
     const next = { ...this.profileForm, display_name: this.profileForm.display_name.trim() || 'Your profile' };
     if (next.calorie_goal < 1 || next.protein_goal < 1 || !Number.isFinite(Number(next.target_weekly_gain)) ||
@@ -1083,22 +1132,33 @@ export class AppComponent implements OnInit, OnDestroy {
     const workout = this.viewedWorkout();
     if (!workout || !window.confirm(`Delete ${workout.name} and all its exercises and sets?`)) return;
     this.saving.set(true);
-    const serverId = typeof workout.id === 'number' ? workout.id : undefined;
-    const clientId = workout.client_id || undefined;
     try {
-      await this.offline.enqueue('workout_delete', { server_id: serverId, workout_client_id: clientId }, clientId ?? crypto.randomUUID());
-      if (this.currentDraft && ((clientId !== undefined && this.currentDraft.client_id === clientId) ||
-        (serverId !== undefined && this.currentDraft.server_id === serverId))) {
-        this.currentDraft = null;
-        await this.offline.cache('activeDraft', null);
-        this.selectedExercise = null;
-      }
+      await this.queueWorkoutDeletion(workout);
       this.viewedWorkout.set(null);
       this.historyEdit = false;
-      await this.applyLocalState();
       this.saving.set(false);
       this.showToast('Workout deleted on device');
     } catch { this.failAction('Could not delete workout'); }
+  }
+
+  private async queueWorkoutDeletion(workout: Workout): Promise<void> {
+    const deleted: WorkoutDeletion = {
+      server_id: typeof workout.id === 'number' ? workout.id : undefined,
+      workout_client_id: workout.client_id || undefined,
+    };
+    await this.offline.enqueue('workout_delete', deleted, deleted.workout_client_id ?? crypto.randomUUID());
+    if (this.currentDraft && matchesWorkoutDeletion(this.draftToWorkout(this.currentDraft), deleted)) {
+      this.currentDraft = null;
+      this.selectedExercise = null;
+      await this.offline.cache('activeDraft', null);
+    }
+    this.serverWorkouts = this.serverWorkouts.filter((item) => !matchesWorkoutDeletion(item, deleted));
+    this.serverToday = { ...this.serverToday, workouts: this.serverToday.workouts.filter((item) => !matchesWorkoutDeletion(item, deleted)) };
+    await this.applyLocalState();
+    await Promise.all([
+      this.offline.cache('workouts', this.serverWorkouts),
+      this.offline.cache('today', this.serverToday),
+    ]).catch(() => {});
   }
 
   get selectedExerciseHistory(): Array<{ workout: Workout; exercise: WorkoutExercise }> {
@@ -1422,12 +1482,16 @@ export class AppComponent implements OnInit, OnDestroy {
       } else if (item.kind === 'workout') {
         applyWorkout(item.payload as WorkoutDraft);
       } else if (item.kind === 'workout_delete') {
-        const deleted = item.payload as { server_id?: number; workout_client_id?: string };
-        const matches = (workout: Workout) => workout.id === deleted.server_id || workout.client_id === deleted.workout_client_id;
+        const deleted = item.payload as WorkoutDeletion;
+        const matches = (workout: Workout) => matchesWorkoutDeletion(workout, deleted);
         const index = workouts.findIndex(matches);
         if (index >= 0) workouts.splice(index, 1);
         const dayIndex = today.workouts.findIndex(matches);
         if (dayIndex >= 0) today.workouts.splice(dayIndex, 1);
+        if (this.currentDraft && matches(this.draftToWorkout(this.currentDraft))) {
+          this.currentDraft = null;
+          await this.offline.cache('activeDraft', null).catch(() => {});
+        }
       } else if (item.kind === 'profile') {
         this.profile.set(item.payload as ProfileSettings);
       }

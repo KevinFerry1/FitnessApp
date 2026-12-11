@@ -127,7 +127,10 @@
           <article class="active-workout-head">
             <div><h2>{{ workout.name }}</h2><p>{{ workoutSetCount() }} {{ workoutSetCount() === 1 ? 'set' : 'sets' }} logged</p></div>
             <div class="workout-timer"><span>{{ lastSetTimer.label }}</span><strong>{{ lastSetTimer.value }}</strong></div>
-            <button class="finish-button" (click)="finishWorkout()" [disabled]="saving()">Finish workout</button>
+            <div class="workout-actions">
+              <button class="cancel-workout" (click)="cancelWorkout()" [disabled]="saving()">Cancel workout</button>
+              <button class="finish-button" (click)="finishWorkout()" [disabled]="saving()">Finish workout</button>
+            </div>
           </article>
           <div class="workout-map-layout" [class.editing-muscle]="selectedWorkoutGroup()">
             <article class="workout-body-card">
@@ -173,7 +176,7 @@
                       @if (row.exercise?.sets?.length) {
                         <div class="training-saved-sets">@for (set of row.exercise!.sets; track set.id) { <div><span>Set {{ set.set_number }}</span><b>{{ set.weight ?? '—' }} {{ set.weight_unit === 'plate' ? 'plates' : set.weight_unit }} × {{ set.reps ?? '—' }}</b></div> }</div>
                       }
-                      <details class="training-previous">
+                      <details class="training-previous" open>
                         <summary>Previous sets and notes</summary>
                         <div class="training-previous-head"><b>Previous · {{ entry.name }}</b>@if (previous.length > 1) { <button (click)="entry.showThree = !entry.showThree">{{ entry.showThree ? 'Show last only' : 'See last 3' }}</button> }</div>
                         @for (past of (entry.showThree ? previous : previous.slice(0, 1)); track past.workout.id + '-' + past.exercise.id) {

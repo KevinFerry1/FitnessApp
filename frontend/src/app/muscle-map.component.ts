@@ -21,9 +21,11 @@ export class MuscleMapComponent {
   readonly selected = input<MuscleId | 'unassigned' | null>(null);
   readonly view = model<'front' | 'back'>('front');
   readonly selectMuscle = output<MuscleId>();
-  readonly regions = computed(() => this.view() === 'front' ? FRONT_REGIONS : BACK_REGIONS);
-
-  groupFor(id: MuscleId): MapGroup {
-    return this.groups().find((group) => group.id === id)!;
-  }
+  readonly regions = computed(() => {
+    const regions = this.view() === 'front' ? FRONT_REGIONS : BACK_REGIONS;
+    return regions.flatMap((region) => {
+      const group = this.groups().find((item) => item.id === region.muscle);
+      return group ? [{ ...region, group }] : [];
+    });
+  });
 }
